@@ -1,0 +1,28 @@
+# Rieng tu: chi nam tren may, khong dua len git
+secrets.h
+server/config.json
+server/data/
+server/logs/
+*.log
+.env*
+tools/arduino-cli.yaml
+tools/serial-cmd.txt
+
+# Tai ve / sinh ra
+build/
+build-*/
+tools/arduino-cli/
+tools/arduino15/
+tools/sketchbook/
+tools/llama.cpp/
+tools/irtool/obj/
+*.exe
+server/models/
+server/.venv*/
+__pycache__/
+server/tests/asr_wavs/
+server/tests/remotes_test.json
+server/tests/timers_test.json
+docs/*.jpg
+.omc/
+.claude/

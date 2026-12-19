@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hướng dẫn lắp ráp ESP32 IR Remote</title>
+<style>
+@page { size: A4; margin: 14mm 14mm 15mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #222; margin: 0; }
+h1 { font-size: 24pt; color: #0C447C; margin: 0 0 4px; line-height: 1.2; }
+h2 { font-size: 15pt; color: #0C447C; border-bottom: 2px solid #B5D4F4; padding-bottom: 3px; margin: 18px 0 8px; page-break-after: avoid; }
+h3 { font-size: 11.5pt; color: #185FA5; margin: 12px 0 4px; page-break-after: avoid; }
+p { margin: 4px 0 8px; }
+.sub { font-size: 12pt; color: #555; margin-bottom: 14px; }
+.pb { page-break-before: always; }
+figure { margin: 10px 0 12px; page-break-inside: avoid; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: 9pt; color: #555; text-align: center; margin-top: 4px; font-style: italic; }
+table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 6px 0 10px; }
+th, td { border: 1px solid #C9CED6; padding: 4px 7px; vertical-align: top; text-align: left; }
+th { background: #EEF4FB; color: #0C447C; }
+tr { page-break-inside: avoid; }
+.callout { border-left: 4px solid; padding: 6px 10px; margin: 8px 0 10px; border-radius: 0 6px 6px 0; page-break-inside: avoid; }
+.callout b.k { display: block; margin-bottom: 2px; }
+.warn { border-color: #E24B4A; background: #FCEBEB; }
+.tip { border-color: #378ADD; background: #E6F1FB; }
+.ok { border-color: #639922; background: #EAF3DE; }
+.step { border: 1px solid #D5DAE1; border-radius: 8px; padding: 7px 12px; margin: 8px 0; page-break-inside: avoid; }
+.step .num { display: inline-block; background: #185FA5; color: #fff; border-radius: 12px; padding: 0 9px; margin-right: 6px; font-weight: 600; font-size: 9.5pt; }
+.step .ttl { font-weight: 600; color: #0C447C; }
+.step ul { margin: 4px 0 2px; padding-left: 20px; }
+ul, ol { margin: 4px 0 8px; padding-left: 22px; }
+li { margin: 2px 0; }
+.check li { list-style: none; margin-left: -18px; }
+.check li::before { content: "\2610"; margin-right: 8px; font-size: 12pt; }
+.toc { columns: 2; column-gap: 24px; font-size: 10pt; margin: 6px 0 10px; padding-left: 18px; }
+.meta { font-size: 9.5pt; color: #666; }
+.box { border: 1px solid #D5DAE1; border-radius: 8px; padding: 8px 12px; background: #FAFBFC; page-break-inside: avoid; }
+code { font-family: Consolas, monospace; background: #F1EFE8; padding: 0 3px; border-radius: 3px; font-size: 9.5pt; }
+.r { color: #A32D2D; font-weight: 600; }
+.p { color: #534AB7; font-weight: 600; }
+.g { color: #5F5E5A; font-weight: 600; }
+.a { color: #854F0B; font-weight: 600; }
+/* SVG text */
+svg text { font-family: 'Segoe UI', Arial, sans-serif; }
+.t  { font-size: 13px; fill: #222; }
+.th { font-size: 13px; font-weight: 600; fill: #1a1a1a; }
+.ts { font-size: 11px; fill: #555; }
+.tb { font-size: 11px; font-weight: 600; fill: #222; }
+</style>
+</head>
+<body>
+
+<!-- ============ TRANG BÌA ============ -->
+<h1>Hướng dẫn lắp ráp<br>ESP32 IR Remote + cảm biến nhiệt độ</h1>
+<div class="sub">Bộ điều khiển máy lạnh tự chế: mạch phát hồng ngoại dùng transistor, module thu IR và cảm biến DHT11</div>
+<p class="meta">Phiên bản 01/12/2026 · Không cần hàn · Thời gian lắp khoảng 45–60 phút</p>
+
+<div class="box">
+<b>Sau khi lắp xong, bạn sẽ có:</b>
+<ul>
+<li>Mạch phát hồng ngoại công suất cao (2 LED TSAL6200, tầm phát ước tính 3–6 m), thay cho module V1221 chỉ phát được khoảng 60 cm.</li>
+<li>Module thu IR V1222 để học mã từ remote gốc.</li>
+<li>Cảm biến DHT11 đo nhiệt độ, độ ẩm phòng, dùng cho tự động hóa sau này.</li>
+<li>Tất cả nối vào <b>một</b> ESP32, điều khiển qua WiFi bằng điện thoại.</li>
+</ul>
+</div>
+
+<h3>Mục lục</h3>
+<ol class="toc">
+<li>Tổng quan hệ thống</li>
+<li>Danh sách linh kiện và dụng cụ</li>
+<li>Nhận biết linh kiện</li>
+<li>Cấu tạo breadboard</li>
+<li>Các chân ESP32 được dùng</li>
+<li>Sơ đồ nguyên lý</li>
+<li>Bố trí trên breadboard</li>
+<li>Các bước lắp ráp</li>
+<li>Kiểm tra trước khi cấp điện</li>
+<li>Kiểm tra hoạt động</li>
+<li>An toàn: tránh chập, cháy, hư hỏng</li>
+<li>Xử lý sự cố</li>
+<li>Phụ lục A: thêm nhánh LED thứ 2</li>
+<li>Phụ lục B: thông số tính toán</li>
+</ol>
+
+<h2>1. Tổng quan hệ thống</h2>
+<figure>
+<svg viewBox="0 0 680 300" role="img" aria-label="Sơ đồ khối hệ thống">
+<defs><marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#555"/></marker></defs>
+<rect x="20" y="20" width="180" height="56" rx="8" fill="#F1EFE8" stroke="#888780"/>
+<text class="th" x="110" y="41" text-anchor="middle" dominant-baseline="central">Remote gốc</text>
+<text class="ts" x="110" y="60" text-anchor="middle" dominant-baseline="central">dùng để học mã</text>
+<rect x="20" y="122" width="180" height="56" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+<text class="th" x="110" y="143" text-anchor="middle" dominant-baseline="central">Module thu IR V1222</text>
+<text class="ts" x="110" y="162" text-anchor="middle" dominant-baseline="central">đọc mã từ remote</text>
+<rect x="20" y="224" width="180" height="56" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+<text class="th" x="110" y="245" text-anchor="middle" dominant-baseline="central">Cảm biến DHT11</text>
+<text class="ts" x="110" y="264" text-anchor="middle" dominant-baseline="central">nhiệt độ, độ ẩm</text>
+<rect x="250" y="20" width="180" height="56" rx="8" fill="#F1EFE8" stroke="#888780"/>
+<text class="th" x="340" y="41" text-anchor="middle" dominant-baseline="central">Điện thoại</text>
+<text class="ts" x="340" y="60" text-anchor="middle" dominant-baseline="central">bấm nút qua WiFi</text>
+<rect x="250" y="112" width="180" height="76" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5"/>
+<text class="th" x="340" y="140" text-anchor="middle" dominant-baseline="central" style="font-size:16px">ESP32</text>
+<text class="ts" x="340" y="164" text-anchor="middle" dominant-baseline="central">xử lý, phát WiFi</text>
+<rect x="250" y="224" width="180" height="56" rx="8" fill="#FCEBEB" stroke="#E24B4A"/>
+<text class="th" x="340" y="245" text-anchor="middle" dominant-baseline="central">Nguồn USB 5V</text>
+<text class="ts" x="340" y="264" text-anchor="middle" dominant-baseline="central">cục sạc điện thoại / máy tính</text>
+<rect x="480" y="122" width="180" height="56" rx="8" fill="#FAECE7" stroke="#D85A30"/>
+<text class="th" x="570" y="143" text-anchor="middle" dominant-baseline="central">Mạch phát IR</text>
+<text class="ts" x="570" y="162" text-anchor="middle" dominant-baseline="central">S8050 + 2 LED TSAL6200</text>
+<rect x="480" y="224" width="180" height="56" rx="8" fill="#F1EFE8" stroke="#888780"/>
+<text class="th" x="570" y="245" text-anchor="middle" dominant-baseline="central">Máy lạnh</text>
+<text class="ts" x="570" y="264" text-anchor="middle" dominant-baseline="central">nhận lệnh hồng ngoại</text>
+<line x1="110" y1="78" x2="110" y2="119" stroke="#555" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar1)"/>
+<text class="ts" x="118" y="99" dominant-baseline="central">tia IR</text>
+<line x1="202" y1="150" x2="247" y2="150" stroke="#555" stroke-width="1.5" marker-end="url(#ar1)"/>
+<text class="tb" x="224" y="140" text-anchor="middle" dominant-baseline="central">D4</text>
+<path d="M202 252 L226 252 L226 176 L247 176" fill="none" stroke="#555" stroke-width="1.5" marker-end="url(#ar1)"/>
+<text class="tb" x="212" y="242" text-anchor="middle" dominant-baseline="central">D27</text>
+<line x1="340" y1="80" x2="340" y2="109" stroke="#555" stroke-width="1.5" stroke-dasharray="5 4" marker-start="url(#ar1)" marker-end="url(#ar1)"/>
+<text class="ts" x="348" y="95" dominant-baseline="central">WiFi</text>
+<line x1="340" y1="222" x2="340" y2="191" stroke="#E24B4A" stroke-width="2" marker-end="url(#ar1)"/>
+<text class="tb" x="348" y="207" dominant-baseline="central">5V</text>
+<line x1="432" y1="150" x2="477" y2="150" stroke="#555" stroke-width="1.5" marker-end="url(#ar1)"/>
+<text class="tb" x="454" y="140" text-anchor="middle" dominant-baseline="central">D13</text>
+<line x1="570" y1="180" x2="570" y2="221" stroke="#D85A30" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar1)"/>
+<text class="ts" x="578" y="200" dominant-baseline="central">tia IR</text>
+</svg>
+<figcaption>Hình 1. ESP32 nhận mã từ module thu, đọc nhiệt độ từ DHT11 và ra lệnh cho mạch phát IR để điều khiển máy lạnh.</figcaption>
+</figure>
+
+<!-- ============ 2. LINH KIỆN ============ -->
+<h2 class="pb">2. Danh sách linh kiện và dụng cụ</h2>
+<table>
+<tr><th>#</th><th>Linh kiện</th><th>Dùng</th><th>Có trong bộ</th><th>Vai trò, ký hiệu trong hình</th></tr>
+<tr><td>1</td><td>ESP32 CP2102 Type-C 30 chân</td><td>1</td><td>đã có</td><td>Bộ não, phát WiFi</td></tr>
+<tr><td>2</td><td>Module thu IR V1222 (3 chân GND/VCC/OUT)</td><td>1</td><td>đã có</td><td>Học mã từ remote gốc</td></tr>
+<tr><td>3</td><td>Module phát IR V1221</td><td>0</td><td>đã có</td><td><b>Không dùng nữa</b>, cất làm dự phòng</td></tr>
+<tr><td>4</td><td>Breadboard MB-102 (830 lỗ)</td><td>1</td><td>1</td><td>Đế cắm linh kiện, không cần hàn</td></tr>
+<tr><td>5</td><td>Transistor S8050 (vỏ TO-92)</td><td>1</td><td>5</td><td><b>Q1</b>: công tắc điện tử cho LED</td></tr>
+<tr><td>6</td><td>Điện trở 1 kΩ 1/4 W</td><td>1</td><td>10</td><td><b>R2</b>: hạn dòng vào chân B của Q1</td></tr>
+<tr><td>7</td><td>Điện trở 22 Ω 1/4 W</td><td>1 (2 nếu làm nhánh 2)</td><td>10</td><td><b>R1</b>: hạn dòng cho LED</td></tr>
+<tr><td>8</td><td>LED phát hồng ngoại TSAL6200 940 nm</td><td>2 (4 nếu làm nhánh 2)</td><td>5</td><td><b>LED1, LED2</b></td></tr>
+<tr><td>9</td><td>Tụ hóa 220 µF 16 V</td><td>1</td><td>4</td><td><b>C1</b>: ổn định nguồn 5V (không bắt buộc nhưng nên có)</td></tr>
+<tr><td>10</td><td>Module cảm biến DHT11 (kèm 3 dây cái-cái)</td><td>1</td><td>1</td><td>Đo nhiệt độ, độ ẩm</td></tr>
+<tr><td>11</td><td>Dây Dupont đực-cái</td><td>9</td><td>10</td><td>Từ chân ESP32/module sang breadboard</td></tr>
+<tr><td>12</td><td>Dây Dupont đực-đực</td><td>1 (2 nếu làm nhánh 2)</td><td>10</td><td>Dây nối ngắn trên breadboard</td></tr>
+<tr><td>13</td><td>Dây Dupont cái-cái</td><td>2</td><td>40 + 3 kèm DHT11</td><td>Từ module thẳng tới chân ESP32</td></tr>
+<tr><td>14</td><td>Cáp USB Type-C và cục sạc 5V (hoặc cổng USB máy tính)</td><td>1</td><td>đã có</td><td>Cấp nguồn</td></tr>
+</table>
+
+<h3>Dụng cụ</h3>
+<ul>
+<li><b>Băng keo giấy và bút</b> để dán nhãn "5V", "3V3" lên breadboard. <b>Rất nên có.</b></li>
+<li>Bàn làm việc bằng gỗ hoặc nhựa, khô ráo. Không lắp trên mặt kim loại.</li>
+<li>Không bắt buộc: kìm mỏ nhọn để bẻ chân linh kiện, đồng hồ vạn năng để đo kiểm tra.</li>
+</ul>
+
+<div class="callout tip"><b class="k">Cách cắm dây Dupont</b>
+Đầu <b>cái</b> (lỗ) cắm vào chân kim loại của ESP32 hoặc của module. Đầu <b>đực</b> (kim) cắm vào lỗ breadboard. Đầu cắm hình vuông, xoay chiều nào cũng được, chỉ cần cắm ngập hết.</div>
+
+<!-- ============ 3. NHẬN BIẾT LINH KIỆN ============ -->
+<h2 class="pb">3. Nhận biết linh kiện</h2>
+<p>Bốn linh kiện dưới đây <b>có chiều</b>, cắm ngược là mạch không chạy hoặc hỏng. Hãy xem kỹ trước khi cắm.</p>
+<figure>
+<svg viewBox="0 0 680 250" role="img" aria-label="Nhận biết chân LED, transistor, điện trở, tụ">
+<line x1="170" y1="10" x2="170" y2="240" stroke="#E0E0E0"/>
+<line x1="340" y1="10" x2="340" y2="240" stroke="#E0E0E0"/>
+<line x1="510" y1="10" x2="510" y2="240" stroke="#E0E0E0"/>
+<text class="th" x="85" y="20" text-anchor="middle" dominant-baseline="central">LED TSAL6200</text>
+<text class="th" x="255" y="20" text-anchor="middle" dominant-baseline="central">Transistor S8050</text>
+<text class="th" x="425" y="20" text-anchor="middle" dominant-baseline="central">Điện trở</text>
+<text class="th" x="595" y="20" text-anchor="middle" dominant-baseline="central">Tụ hóa 220 µF</text>
+<!-- LED -->
+<path d="M65 100 L65 62 A20 20 0 0 1 105 62 L105 100 Z" fill="#DDE8F5" stroke="#555"/>
+<path d="M60 100 L106 100 L106 108 L60 108 Z" fill="#DDE8F5" stroke="#555"/>
+<line x1="75" y1="108" x2="75" y2="198" stroke="#8A8A8A" stroke-width="3"/>
+<line x1="95" y1="108" x2="95" y2="172" stroke="#8A8A8A" stroke-width="3"/>
+<text class="tb" x="75" y="214" text-anchor="middle" dominant-baseline="central" style="fill:#A32D2D">chân dài = +</text>
+<text class="tb" x="102" y="186" dominant-baseline="central" style="fill:#185FA5">chân ngắn = −</text>
+<text class="ts" x="112" y="104" dominant-baseline="central">mặt vát (−)</text>
+<!-- S8050 -->
+<path d="M225 115 L225 70 Q225 55 240 55 L270 55 Q285 55 285 70 L285 115 Z" fill="#3a3a3a"/>
+<text x="255" y="86" text-anchor="middle" dominant-baseline="central" style="font-size:11px;fill:#fff;font-weight:600">S8050</text>
+<line x1="235" y1="115" x2="235" y2="172" stroke="#8A8A8A" stroke-width="3"/>
+<line x1="255" y1="115" x2="255" y2="172" stroke="#8A8A8A" stroke-width="3"/>
+<line x1="275" y1="115" x2="275" y2="172" stroke="#8A8A8A" stroke-width="3"/>
+<text class="th" x="235" y="188" text-anchor="middle" dominant-baseline="central">E</text>
+<text class="th" x="255" y="188" text-anchor="middle" dominant-baseline="central">B</text>
+<text class="th" x="275" y="188" text-anchor="middle" dominant-baseline="central">C</text>
+<text class="ts" x="255" y="210" text-anchor="middle" dominant-baseline="central">nhìn mặt phẳng có chữ,</text>
+<text class="ts" x="255" y="226" text-anchor="middle" dominant-baseline="central">chân chĩa xuống</text>
+<!-- Resistors -->
+<line x1="355" y1="70" x2="495" y2="70" stroke="#8A8A8A" stroke-width="2"/>
+<rect x="385" y="58" width="80" height="24" rx="10" fill="#E9D8B4" stroke="#A08850"/>
+<rect x="395" y="58" width="7" height="24" fill="#D42020"/>
+<rect x="409" y="58" width="7" height="24" fill="#D42020"/>
+<rect x="423" y="58" width="7" height="24" fill="#111"/>
+<rect x="447" y="58" width="7" height="24" fill="#C9A227"/>
+<text class="th" x="425" y="100" text-anchor="middle" dominant-baseline="central">22 Ω (R1)</text>
+<text class="ts" x="425" y="116" text-anchor="middle" dominant-baseline="central">đỏ, đỏ, đen, (vàng kim)</text>
+<line x1="355" y1="150" x2="495" y2="150" stroke="#8A8A8A" stroke-width="2"/>
+<rect x="385" y="138" width="80" height="24" rx="10" fill="#E9D8B4" stroke="#A08850"/>
+<rect x="395" y="138" width="7" height="24" fill="#7A4A1E"/>
+<rect x="409" y="138" width="7" height="24" fill="#111"/>
+<rect x="423" y="138" width="7" height="24" fill="#D42020"/>
+<rect x="447" y="138" width="7" height="24" fill="#C9A227"/>
+<text class="th" x="425" y="180" text-anchor="middle" dominant-baseline="central">1 kΩ (R2)</text>
+<text class="ts" x="425" y="196" text-anchor="middle" dominant-baseline="central">nâu, đen, đỏ, (vàng kim)</text>
+<text class="ts" x="425" y="222" text-anchor="middle" dominant-baseline="central">không phân biệt chiều</text>
+<!-- Capacitor -->
+<rect x="570" y="45" width="50" height="95" rx="8" fill="#2F4F7F"/>
+<rect x="604" y="45" width="12" height="95" fill="#C8C8C8"/>
+<text x="610" y="75" text-anchor="middle" dominant-baseline="central" style="font-size:12px;font-weight:700;fill:#333">−</text>
+<text x="610" y="110" text-anchor="middle" dominant-baseline="central" style="font-size:12px;font-weight:700;fill:#333">−</text>
+<line x1="582" y1="140" x2="582" y2="205" stroke="#8A8A8A" stroke-width="3"/>
+<line x1="608" y1="140" x2="608" y2="182" stroke="#8A8A8A" stroke-width="3"/>
+<text class="tb" x="582" y="220" text-anchor="middle" dominant-baseline="central" style="fill:#A32D2D">chân dài = +</text>
+<text class="tb" x="645" y="164" text-anchor="middle" dominant-baseline="central" style="fill:#185FA5">vạch = −</text>
+<text class="ts" x="645" y="180" text-anchor="middle" dominant-baseline="central">chân ngắn</text>
+</svg>
+<figcaption>Hình 2. Cách nhận biết chân. LED và tụ: chân dài là cực dương (+). Transistor S8050: E-B-C khi nhìn mặt có chữ.</figcaption>
+</figure>
+
+<h3>Đọc vòng màu điện trở</h3>
+<table>
+<tr><th>Giá trị</th><th>Loại 4 vòng</th><th>Loại 5 vòng</th><th>Dễ nhầm với</th></tr>
+<tr><td><b>22 Ω</b> (R1)</td><td>Đỏ – Đỏ – Đen – Vàng kim</td><td>Đỏ – Đỏ – Đen – Vàng kim – Nâu</td><td>220 Ω: Đỏ – Đỏ – <b>Nâu</b>. 2,2 Ω: Đỏ – Đỏ – <b>Vàng kim</b></td></tr>
+<tr><td><b>1 kΩ</b> (R2)</td><td>Nâu – Đen – Đỏ – Vàng kim</td><td>Nâu – Đen – Đen – Nâu – Nâu</td><td>100 Ω: Nâu – Đen – <b>Nâu</b></td></tr>
+</table>
+<div class="callout tip"><b class="k">Mẹo</b>
+Giữ điện trở trong túi có ghi giá trị của shop, chỉ lấy ra khi cắm. Đọc vòng màu từ đầu có vòng nằm sát mép; vòng sai số (vàng kim hoặc nâu) thường cách xa các vòng còn lại. Có đồng hồ vạn năng thì đo lại cho chắc.</div>
+
+<div class="callout warn"><b class="k">Thứ tự chân S8050</b>
+Đa số S8050 có thứ tự E-B-C như hình 2, nhưng một vài lô có thể khác. Hãy đối chiếu với hình hoặc datasheet bên shop gửi trước khi cắm.</div>
+
+<div class="callout tip"><b class="k">Module DHT11 và module thu V1222</b>
+Thứ tự 3 chân mỗi lô một khác. <b>Luôn đọc chữ in trên mạch</b>:
+<ul>
+<li>DHT11 thường in <code>S</code> hoặc <code>DATA</code>, <code>+</code> hoặc <code>VCC</code>, và <code>−</code> hoặc <code>GND</code>.</li>
+<li>V1222 in <code>GND</code>, <code>VCC</code>, <code>OUT</code>.</li>
+</ul></div>
+
+<!-- ============ 4. BREADBOARD ============ -->
+<h2 class="pb">4. Cấu tạo breadboard</h2>
+<figure>
+<svg viewBox="0 0 680 335" role="img" aria-label="Cấu tạo breadboard">
+<rect x="40" y="20" width="400" height="285" rx="8" fill="#F4F4F0" stroke="#999"/>
+<rect x="55" y="261" width="370" height="12" fill="#E24B4A" opacity="0.18"/>
+<line x1="55" y1="41" x2="425" y2="41" stroke="#378ADD" stroke-width="1.2"/>
+<line x1="55" y1="57" x2="425" y2="57" stroke="#E24B4A" stroke-width="1.2"/>
+<line x1="55" y1="267" x2="425" y2="267" stroke="#E24B4A" stroke-width="1.2"/>
+<line x1="55" y1="283" x2="425" y2="283" stroke="#378ADD" stroke-width="1.2"/>
+<rect x="45" y="153" width="390" height="12" fill="#DDDDD6"/>
+<rect x="400" y="167" width="16" height="76" rx="3" fill="#378ADD" opacity="0.25" stroke="#185FA5"/>
+<rect x="400" y="75" width="16" height="76" rx="3" fill="#1D9E75" opacity="0.25" stroke="#0F6E56"/>
+<g id="holes-bb1" fill="#777"></g>
+<text class="ts" x="50" y="41" text-anchor="middle" dominant-baseline="central">−</text>
+<text class="ts" x="50" y="57" text-anchor="middle" dominant-baseline="central">+</text>
+<text class="ts" x="50" y="267" text-anchor="middle" dominant-baseline="central">+</text>
+<text class="ts" x="50" y="283" text-anchor="middle" dominant-baseline="central">−</text>
+<g class="ts" text-anchor="middle">
+<text x="54" y="87">j</text><text x="54" y="102">i</text><text x="54" y="117">h</text><text x="54" y="132">g</text><text x="54" y="147">f</text>
+<text x="54" y="179">e</text><text x="54" y="194">d</text><text x="54" y="209">c</text><text x="54" y="224">b</text><text x="54" y="239">a</text>
+</g>
+<line x1="426" y1="49" x2="452" y2="49" stroke="#888" stroke-dasharray="3 3"/>
+<text class="tb" x="456" y="43" dominant-baseline="central">Cặp hàng nguồn sát hàng j</text>
+<text class="ts" x="456" y="59" dominant-baseline="central">nối thông theo chiều ngang</text>
+<line x1="417" y1="113" x2="452" y2="113" stroke="#888" stroke-dasharray="3 3"/>
+<text class="tb" x="456" y="107" dominant-baseline="central">Cột f–j: 5 lỗ nối thông</text>
+<text class="ts" x="456" y="123" dominant-baseline="central">theo chiều dọc</text>
+<line x1="436" y1="159" x2="452" y2="159" stroke="#888" stroke-dasharray="3 3"/>
+<text class="tb" x="456" y="159" dominant-baseline="central">Rãnh giữa: cách điện</text>
+<line x1="417" y1="205" x2="452" y2="205" stroke="#888" stroke-dasharray="3 3"/>
+<text class="tb" x="456" y="199" dominant-baseline="central">Cột a–e: nhóm riêng,</text>
+<text class="ts" x="456" y="215" dominant-baseline="central">KHÔNG nối với f–j</text>
+<line x1="426" y1="267" x2="452" y2="267" stroke="#888" stroke-dasharray="3 3"/>
+<text class="tb" x="456" y="261" dominant-baseline="central">Cặp hàng nguồn sát hàng a</text>
+<text class="ts" x="456" y="277" dominant-baseline="central">cả hàng nối thông (đỏ +, xanh −)</text>
+<text class="tb" x="240" y="322" text-anchor="middle" dominant-baseline="central" style="fill:#185FA5">▼ Phía bạn ngồi (số cột tăng từ trái sang phải)</text>
+</svg>
+<figcaption>Hình 3. Lỗ nào nối với lỗ nào bên trong breadboard (chỉ vẽ một đoạn 14 cột). Nhìn từ trên xuống, hàng a ở phía gần bạn.</figcaption>
+</figure>
+
+<ul>
+<li>Mỗi <b>cột</b> có hai nhóm 5 lỗ: a–e và f–j. Năm lỗ trong một nhóm nối thông với nhau. Hai nhóm ngăn cách bởi rãnh giữa.</li>
+<li>Mỗi <b>hàng nguồn</b> (vạch đỏ hoặc xanh) nối thông theo chiều dài. Breadboard có 2 cặp hàng nguồn: cặp sát hàng <b>a</b> và cặp sát hàng <b>j</b>.</li>
+<li>Hai chân linh kiện cắm <b>cùng một nhóm cột</b> là đã nối với nhau. Không bao giờ cắm cả hai chân của một linh kiện vào cùng một cột, vì như vậy linh kiện bị nối tắt.</li>
+<li><b>Hàng nguồn ngắn hơn khu vực chính.</b> Ở hai đầu board có 1–2 cột không có lỗ hàng nguồn bên cạnh. Các cột này vẫn dùng bình thường. Lỗ hàng nguồn xếp thành từng nhóm 5 lỗ, có khoảng trống giữa các nhóm, nên không thẳng hàng với số cột. Vì cả hàng nối thông, <b>cắm vào lỗ nào trên đúng hàng cũng được</b>, không cần đúng cột như hình.</li>
+</ul>
+
+<div class="callout warn"><b class="k">Hàng nguồn có thể bị ngắt ở giữa</b>
+Trên nhiều breadboard MB-102, vạch đỏ/xanh bị ngắt quãng ở <b>giữa chiều dài</b> (khoảng cột 30–32). Khi đó nửa trái và nửa phải của cùng một hàng nguồn <b>không</b> nối với nhau. Hướng dẫn này chỉ dùng <b>nửa trái (cột 1–25)</b>, nên không bị ảnh hưởng.</div>
+
+<div class="callout tip"><b class="k">Cách đặt breadboard</b>
+Đặt sao cho các số cột (1, 2, 3…) <b>tăng dần từ trái sang phải</b>. Khi đó hàng <b>a</b> nằm ở phía <b>gần bạn</b> (cạnh dưới hình), hàng <b>j</b> ở phía xa. Đây là chiều in chuẩn của breadboard MB-102, khớp với mọi hình trong tài liệu.
+<ul>
+<li><b>Cặp hàng nguồn sát hàng a (gần bạn) = 5V</b>, dán nhãn "5V".</li>
+<li><b>Cặp hàng nguồn sát hàng j (phía xa) = 3V3</b>, dán nhãn "3V3".</li>
+<li>Vị trí lỗ ghi bằng chữ và số (ví dụ e7, c4), nên cứ dò theo chữ, số in trên board.</li>
+<li><b>Thứ tự hàng + và − trong một cặp mỗi board một khác.</b> Hình 6 vẽ theo loại có hàng − nằm sát hàng a, hàng + ở ngoài cùng. Luôn cắm theo <b>dấu + / −</b> hoặc <b>màu vạch</b> in trên board (đỏ = nguồn, xanh = GND). Mạch vẫn y như vậy.</li>
+</ul></div>
+
+<!-- ============ 5. CHÂN ESP32 ============ -->
+<h2 class="pb">5. Các chân ESP32 được dùng</h2>
+<figure>
+<svg viewBox="0 0 680 510" role="img" aria-label="Sơ đồ chân ESP32 30 chân và các chân được dùng">
+<rect x="250" y="40" width="180" height="434" rx="8" fill="#EEF2F6" stroke="#888"/>
+<rect x="300" y="48" width="80" height="26" rx="3" fill="none" stroke="#888" stroke-dasharray="3 3"/>
+<text class="ts" x="340" y="61" text-anchor="middle" dominant-baseline="central">ăng-ten</text>
+<text class="th" x="340" y="240" text-anchor="middle" dominant-baseline="central" style="font-size:16px">ESP32</text>
+<text class="ts" x="340" y="262" text-anchor="middle" dominant-baseline="central">nhìn từ mặt trên</text>
+<rect x="315" y="474" width="50" height="22" rx="3" fill="#fff" stroke="#888"/>
+<text class="ts" x="340" y="485" text-anchor="middle" dominant-baseline="central">USB-C</text>
+<g id="esp-pins"></g>
+<!-- annotations left -->
+<line x1="258" y1="324" x2="236" y2="324" stroke="#BA7517" stroke-width="2.5"/>
+<text class="tb" x="230" y="324" text-anchor="end" dominant-baseline="central" style="fill:#854F0B">DHT11 – chân DATA (cái-cái)</text>
+<line x1="258" y1="402" x2="236" y2="402" stroke="#BA7517" stroke-width="2.5"/>
+<text class="tb" x="230" y="402" text-anchor="end" dominant-baseline="central" style="fill:#854F0B">breadboard lỗ a4 (đực-cái)</text>
+<line x1="258" y1="428" x2="236" y2="428" stroke="#666" stroke-width="2.5"/>
+<text class="tb" x="230" y="428" text-anchor="end" dominant-baseline="central" style="fill:#444">hàng GND phía 5V (đực-cái)</text>
+<line x1="258" y1="454" x2="236" y2="454" stroke="#E24B4A" stroke-width="2.5"/>
+<text class="tb" x="230" y="454" text-anchor="end" dominant-baseline="central" style="fill:#A32D2D">hàng 5V (đực-cái)</text>
+<!-- annotations right -->
+<line x1="422" y1="350" x2="444" y2="350" stroke="#BA7517" stroke-width="2.5"/>
+<text class="tb" x="450" y="350" dominant-baseline="central" style="fill:#854F0B">module thu – OUT (cái-cái)</text>
+<line x1="422" y1="428" x2="444" y2="428" stroke="#666" stroke-width="2.5"/>
+<text class="tb" x="450" y="428" dominant-baseline="central" style="fill:#444">hàng GND phía 3V3 (đực-cái)</text>
+<line x1="422" y1="454" x2="444" y2="454" stroke="#7F77DD" stroke-width="2.5"/>
+<text class="tb" x="450" y="454" dominant-baseline="central" style="fill:#534AB7">hàng 3V3 (đực-cái)</text>
+</svg>
+<figcaption>Hình 4. ESP32 30 chân nhìn từ mặt trên (ăng-ten ở trên, cổng USB ở dưới). Chân tô màu là chân được dùng.</figcaption>
+</figure>
+
+<table>
+<tr><th>Chân ESP32</th><th>Nối tới</th><th>Loại dây</th></tr>
+<tr><td class="r">VIN (5V)</td><td>Hàng nguồn <b>5V</b> (vạch đỏ, cặp sát hàng a)</td><td>đực-cái</td></tr>
+<tr><td class="g">GND (cạnh trái, cạnh VIN)</td><td>Hàng <b>GND</b> (vạch xanh, cặp sát hàng a)</td><td>đực-cái</td></tr>
+<tr><td class="a">D13</td><td>Lỗ <b>a4</b> trên breadboard</td><td>đực-cái</td></tr>
+<tr><td class="p">3V3</td><td>Hàng nguồn <b>3V3</b> (vạch đỏ, cặp sát hàng j)</td><td>đực-cái</td></tr>
+<tr><td class="g">GND (cạnh phải, cạnh 3V3)</td><td>Hàng <b>GND</b> (vạch xanh, cặp sát hàng j)</td><td>đực-cái</td></tr>
+<tr><td class="a">D4</td><td>Chân <b>OUT</b> của module thu V1222</td><td>cái-cái</td></tr>
+<tr><td class="a">D27</td><td>Chân <b>DATA / S</b> của DHT11</td><td>cái-cái (kèm theo DHT11)</td></tr>
+</table>
+
+<div class="callout warn"><b class="k">Coi chừng đảo trái phải</b>
+Chữ in trên ESP32 thường ở mặt trên, còn chân lại chĩa xuống dưới. Khi lật board để cắm dây, cạnh trái và cạnh phải đổi chỗ cho nhau. Cách dò an toàn nhất là <b>đếm từ cổng USB</b>: hai chân sát cổng USB nhất là <b>VIN</b> (một cạnh) và <b>3V3</b> (cạnh kia), chân kế tiếp ở mỗi cạnh là <b>GND</b>.</div>
+
+<!-- ============ 6. SƠ ĐỒ NGUYÊN LÝ ============ -->
+<h2 class="pb">6. Sơ đồ nguyên lý</h2>
+<figure>
+<svg viewBox="0 0 680 505" role="img" aria-label="Sơ đồ nguyên lý toàn hệ thống">
+<rect x="30" y="40" width="150" height="430" rx="8" fill="#E6F1FB" stroke="#185FA5"/>
+<text class="th" x="105" y="62" text-anchor="middle" dominant-baseline="central" style="font-size:15px">ESP32</text>
+<g text-anchor="end" dominant-baseline="central">
+<text class="tb" x="170" y="80">VIN (5V)</text>
+<text class="tb" x="170" y="160">D13</text>
+<text class="tb" x="170" y="270">GND</text>
+<text class="tb" x="170" y="300">3V3</text>
+<text class="tb" x="170" y="420">D4</text>
+<text class="tb" x="170" y="450">D27</text>
+</g>
+<!-- 5V -->
+<path d="M180 80 H620 V148" fill="none" stroke="#E24B4A" stroke-width="2"/>
+<line x1="520" y1="80" x2="520" y2="92" stroke="#E24B4A" stroke-width="2"/>
+<circle cx="520" cy="80" r="3.5" fill="#E24B4A"/>
+<rect x="512" y="92" width="16" height="34" rx="3" fill="#FAC775" stroke="#854F0B"/>
+<text class="tb" x="536" y="109" dominant-baseline="central">R1 22 Ω</text>
+<line x1="520" y1="126" x2="520" y2="138" stroke="#444" stroke-width="1.5"/>
+<path d="M508 138 L532 138 L520 156 Z" fill="#F0997B" stroke="#993C1D"/>
+<line x1="508" y1="156" x2="532" y2="156" stroke="#993C1D" stroke-width="2"/>
+<line x1="520" y1="156" x2="520" y2="166" stroke="#444" stroke-width="1.5"/>
+<path d="M508 166 L532 166 L520 184 Z" fill="#F0997B" stroke="#993C1D"/>
+<line x1="508" y1="184" x2="532" y2="184" stroke="#993C1D" stroke-width="2"/>
+<line x1="520" y1="184" x2="520" y2="200" stroke="#444" stroke-width="1.5"/>
+<text class="tb" x="500" y="147" text-anchor="end" dominant-baseline="central">LED1</text>
+<text class="tb" x="500" y="175" text-anchor="end" dominant-baseline="central">LED2</text>
+<!-- Q1 -->
+<circle cx="520" cy="220" r="20" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text class="th" x="520" y="220" text-anchor="middle" dominant-baseline="central">Q1</text>
+<text class="ts" x="532" y="197" dominant-baseline="central">C</text>
+<text class="ts" x="492" y="211" text-anchor="middle" dominant-baseline="central">B</text>
+<text class="ts" x="532" y="250" dominant-baseline="central">E</text>
+<text class="tb" x="548" y="220" dominant-baseline="central">S8050</text>
+<!-- D13 -> R2 -> B -->
+<path d="M180 160 H262" fill="none" stroke="#BA7517" stroke-width="2"/>
+<rect x="262" y="153" width="50" height="14" rx="3" fill="#FAC775" stroke="#854F0B"/>
+<text class="tb" x="287" y="142" text-anchor="middle" dominant-baseline="central">R2 1 kΩ</text>
+<path d="M312 160 H440 V220 H500" fill="none" stroke="#BA7517" stroke-width="2"/>
+<!-- C1 -->
+<line x1="606" y1="148" x2="634" y2="148" stroke="#444" stroke-width="2.5"/>
+<line x1="606" y1="158" x2="634" y2="158" stroke="#444" stroke-width="2.5"/>
+<text class="tb" x="640" y="140" dominant-baseline="central">+</text>
+<text class="tb" x="600" y="148" text-anchor="end" dominant-baseline="central">C1 220 µF</text>
+<text class="ts" x="600" y="163" text-anchor="end" dominant-baseline="central">(nên có)</text>
+<!-- GND -->
+<path d="M180 270 H620 V158" fill="none" stroke="#666" stroke-width="2"/>
+<line x1="520" y1="240" x2="520" y2="270" stroke="#666" stroke-width="2"/>
+<circle cx="520" cy="270" r="3.5" fill="#666"/>
+<path d="M420 270 V330" fill="none" stroke="#666" stroke-width="2"/>
+<circle cx="420" cy="270" r="3.5" fill="#666"/>
+<path d="M600 270 V330" fill="none" stroke="#666" stroke-width="2"/>
+<circle cx="600" cy="270" r="3.5" fill="#666"/>
+<!-- 3V3 -->
+<path d="M180 300 H510 V330" fill="none" stroke="#7F77DD" stroke-width="2"/>
+<path d="M330 300 V330" fill="none" stroke="#7F77DD" stroke-width="2"/>
+<circle cx="330" cy="300" r="3.5" fill="#7F77DD"/>
+<!-- modules -->
+<rect x="300" y="330" width="150" height="70" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+<text class="th" x="375" y="367" text-anchor="middle" dominant-baseline="central">Module thu V1222</text>
+<text class="ts" x="330" y="344" text-anchor="middle" dominant-baseline="central">VCC</text>
+<text class="ts" x="420" y="344" text-anchor="middle" dominant-baseline="central">GND</text>
+<text class="ts" x="375" y="390" text-anchor="middle" dominant-baseline="central">OUT</text>
+<rect x="480" y="330" width="150" height="70" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+<text class="th" x="555" y="367" text-anchor="middle" dominant-baseline="central">DHT11</text>
+<text class="ts" x="510" y="344" text-anchor="middle" dominant-baseline="central">VCC</text>
+<text class="ts" x="600" y="344" text-anchor="middle" dominant-baseline="central">GND</text>
+<text class="ts" x="555" y="390" text-anchor="middle" dominant-baseline="central">DATA</text>
+<path d="M180 420 H375 V400" fill="none" stroke="#BA7517" stroke-width="2"/>
+<path d="M180 450 H555 V400" fill="none" stroke="#BA7517" stroke-width="2"/>
+<!-- pin dots -->
+<g fill="#185FA5"><circle cx="180" cy="80" r="3.5"/><circle cx="180" cy="160" r="3.5"/><circle cx="180" cy="270" r="3.5"/><circle cx="180" cy="300" r="3.5"/><circle cx="180" cy="420" r="3.5"/><circle cx="180" cy="450" r="3.5"/></g>
+<!-- legend -->
+<line x1="60" y1="492" x2="88" y2="492" stroke="#E24B4A" stroke-width="3"/><text class="ts" x="94" y="492" dominant-baseline="central">5V</text>
+<line x1="170" y1="492" x2="198" y2="492" stroke="#7F77DD" stroke-width="3"/><text class="ts" x="204" y="492" dominant-baseline="central">3V3</text>
+<line x1="290" y1="492" x2="318" y2="492" stroke="#666" stroke-width="3"/><text class="ts" x="324" y="492" dominant-baseline="central">GND</text>
+<line x1="420" y1="492" x2="448" y2="492" stroke="#BA7517" stroke-width="3"/><text class="ts" x="454" y="492" dominant-baseline="central">Tín hiệu</text>
+</svg>
+<figcaption>Hình 5. Sơ đồ nguyên lý. Các đường cắt nhau mà không có chấm tròn là không nối với nhau.</figcaption>
+</figure>
+
+<h3>Mạch hoạt động thế nào?</h3>
+<ul>
+<li><b>Mạch phát IR:</b> Q1 là công tắc điện tử. Khi chân D13 lên mức cao, khoảng 2,6 mA đi qua R2 vào cực B, Q1 đóng mạch. Lúc đó khoảng 85 mA chạy từ <b>5V → R1 → LED1 → LED2 → Q1 → GND</b>. Chân ESP32 chỉ ra lệnh, còn dòng cho LED lấy thẳng từ nguồn 5V, nên LED sáng hơn nhiều lần so với module V1221.</li>
+<li><b>R1 (22 Ω)</b> giới hạn dòng qua LED. <b>Thiếu R1, LED và Q1 sẽ cháy.</b></li>
+<li><b>Module thu và DHT11</b> chạy bằng <b>3V3</b>, nhờ vậy tín hiệu chúng gửi về ESP32 cũng là 3,3V, an toàn cho chân ESP32.</li>
+<li><b>C1</b> là kho điện nhỏ cạnh LED, giúp nguồn 5V không bị sụt mỗi lần LED chớp.</li>
+</ul>
+
+<!-- ============ 7. BỐ TRÍ BREADBOARD ============ -->
+<h2 class="pb">7. Bố trí trên breadboard</h2>
+<figure>
+<svg viewBox="0 0 680 505" role="img" aria-label="Bố trí linh kiện và dây trên breadboard">
+<!-- dây phía hàng j (3V3), đi vào từ cạnh xa -->
+<g class="ts" text-anchor="middle" dominant-baseline="central">
+<text x="97" y="14">ESP32 (cạnh phải)</text>
+<text x="237" y="14">Module thu V1222</text>
+<text x="342" y="14">DHT11</text>
+</g>
+<g class="tb" text-anchor="middle" dominant-baseline="central">
+<text x="80" y="32" style="fill:#444">GND</text><text x="115" y="32" style="fill:#534AB7">3V3</text>
+<text x="220" y="32" style="fill:#534AB7">VCC</text><text x="255" y="32" style="fill:#444">GND</text>
+<text x="325" y="32" style="fill:#534AB7">VCC</text><text x="360" y="32" style="fill:#444">GND</text>
+</g>
+<rect x="40" y="112" width="600" height="340" rx="8" fill="#F4F4F0" stroke="#999"/>
+<line x1="66" y1="130" x2="620" y2="130" stroke="#378ADD" stroke-width="1.2"/>
+<line x1="66" y1="148" x2="620" y2="148" stroke="#E24B4A" stroke-width="1.2"/>
+<line x1="66" y1="408" x2="620" y2="408" stroke="#378ADD" stroke-width="1.2"/>
+<line x1="66" y1="426" x2="620" y2="426" stroke="#E24B4A" stroke-width="1.2"/>
+<rect x="44" y="278" width="592" height="16" fill="#E0E0DA"/>
+<g id="holes-bb2" fill="#777" opacity="0.6"></g>
+<g id="colnums" class="ts" text-anchor="middle"></g>
+<g class="ts" text-anchor="middle" dominant-baseline="central">
+<text x="52" y="130">−</text><text x="52" y="148">+</text><text x="52" y="408">−</text><text x="52" y="426">+</text>
+<text x="52" y="196">j</text><text x="52" y="214">i</text><text x="52" y="232">h</text><text x="52" y="250">g</text><text x="52" y="268">f</text>
+<text x="52" y="304">e</text><text x="52" y="322">d</text><text x="52" y="340">c</text><text x="52" y="358">b</text><text x="52" y="376">a</text>
+</g>
+<text class="tb" x="646" y="130" dominant-baseline="central" style="fill:#185FA5">GND</text>
+<text class="tb" x="646" y="148" dominant-baseline="central" style="fill:#534AB7">3V3</text>
+<text class="tb" x="646" y="408" dominant-baseline="central" style="fill:#185FA5">GND</text>
+<text class="tb" x="646" y="426" dominant-baseline="central" style="fill:#A32D2D">5V</text>
+<!-- dây 3V3 side -->
+<line x1="80" y1="44" x2="80" y2="130" stroke="#666" stroke-width="3.5" stroke-linecap="round"/><circle cx="80" cy="130" r="4.5" fill="#666"/>
+<line x1="115" y1="44" x2="115" y2="148" stroke="#7F77DD" stroke-width="3.5" stroke-linecap="round"/><circle cx="115" cy="148" r="4.5" fill="#7F77DD"/>
+<line x1="220" y1="44" x2="220" y2="148" stroke="#7F77DD" stroke-width="3.5" stroke-linecap="round"/><circle cx="220" cy="148" r="4.5" fill="#7F77DD"/>
+<line x1="255" y1="44" x2="255" y2="130" stroke="#666" stroke-width="3.5" stroke-linecap="round"/><circle cx="255" cy="130" r="4.5" fill="#666"/>
+<line x1="325" y1="44" x2="325" y2="148" stroke="#7F77DD" stroke-width="3.5" stroke-linecap="round"/><circle cx="325" cy="148" r="4.5" fill="#7F77DD"/>
+<line x1="360" y1="44" x2="360" y2="130" stroke="#666" stroke-width="3.5" stroke-linecap="round"/><circle cx="360" cy="130" r="4.5" fill="#666"/>
+<!-- dây 5V side, đi vào từ phía bạn -->
+<line x1="80" y1="464" x2="80" y2="426" stroke="#E24B4A" stroke-width="3.5" stroke-linecap="round"/><circle cx="80" cy="426" r="4.5" fill="#E24B4A"/>
+<line x1="115" y1="464" x2="115" y2="408" stroke="#666" stroke-width="3.5" stroke-linecap="round"/><circle cx="115" cy="408" r="4.5" fill="#666"/>
+<line x1="185" y1="464" x2="185" y2="376" stroke="#BA7517" stroke-width="3.5" stroke-linecap="round"/><circle cx="185" cy="376" r="4.5" fill="#BA7517"/>
+<text class="tb" x="80" y="476" text-anchor="middle" dominant-baseline="central" style="fill:#A32D2D">VIN</text>
+<text class="tb" x="115" y="476" text-anchor="middle" dominant-baseline="central" style="fill:#444">GND</text>
+<text class="tb" x="185" y="476" text-anchor="middle" dominant-baseline="central" style="fill:#854F0B">D13</text>
+<text class="ts" x="230" y="476" dominant-baseline="central">Dây đực-cái từ ESP32 (cạnh trái)</text>
+<text class="tb" x="520" y="476" text-anchor="middle" dominant-baseline="central" style="fill:#185FA5">▼ Phía bạn ngồi</text>
+<!-- jumper a7 -> GND -->
+<line x1="290" y1="376" x2="290" y2="408" stroke="#555" stroke-width="3.5" stroke-linecap="round"/><circle cx="290" cy="376" r="4.5" fill="#555"/><circle cx="290" cy="408" r="4.5" fill="#555"/>
+<!-- R2 -->
+<path d="M185 340 H230 M280 340 H325" fill="none" stroke="#555" stroke-width="1.6"/>
+<circle cx="185" cy="340" r="3.2" fill="#333"/><circle cx="325" cy="340" r="3.2" fill="#333"/>
+<rect x="230" y="333" width="50" height="14" rx="5" fill="#E9D8B4" stroke="#A08850"/>
+<rect x="238" y="333" width="5" height="14" fill="#7A4A1E"/><rect x="248" y="333" width="5" height="14" fill="#111"/><rect x="258" y="333" width="5" height="14" fill="#D42020"/><rect x="270" y="333" width="5" height="14" fill="#C9A227"/>
+<!-- Q1 -->
+<rect x="278" y="294" width="94" height="20" rx="10" fill="#3a3a3a"/>
+<text x="325" y="304" text-anchor="middle" dominant-baseline="central" style="font-size:11px;fill:#fff;font-weight:600">SS8050</text>
+<g class="tb" text-anchor="middle" dominant-baseline="central"><text x="290" y="286">E</text><text x="325" y="286">B</text><text x="360" y="286">C</text></g>
+<!-- LED2 -->
+<path d="M360 358 H384 M406 358 H430" fill="none" stroke="#555" stroke-width="1.6"/>
+<circle cx="360" cy="358" r="3.2" fill="#333"/><circle cx="430" cy="358" r="3.2" fill="#333"/>
+<circle cx="395" cy="358" r="11" fill="#DDE8F5" stroke="#555"/>
+<text class="tb" x="444" y="367" text-anchor="middle" dominant-baseline="central" style="fill:#A32D2D">+</text>
+<!-- LED1 -->
+<path d="M430 322 H454 M476 322 H500" fill="none" stroke="#555" stroke-width="1.6"/>
+<circle cx="430" cy="322" r="3.2" fill="#333"/><circle cx="500" cy="322" r="3.2" fill="#333"/>
+<circle cx="465" cy="322" r="11" fill="#DDE8F5" stroke="#555"/>
+<text class="tb" x="514" y="331" text-anchor="middle" dominant-baseline="central" style="fill:#A32D2D">+</text>
+<!-- R1 -->
+<path d="M500 376 V380 M500 404 V426" fill="none" stroke="#555" stroke-width="1.6"/>
+<circle cx="500" cy="376" r="3.2" fill="#333"/><circle cx="500" cy="426" r="3.2" fill="#333"/>
+<rect x="494" y="380" width="12" height="24" rx="4" fill="#E9D8B4" stroke="#A08850"/>
+<rect x="494" y="383" width="12" height="3" fill="#C9A227"/><rect x="494" y="389" width="12" height="3" fill="#111"/><rect x="494" y="394" width="12" height="3" fill="#D42020"/><rect x="494" y="399" width="12" height="3" fill="#D42020"/>
+<text class="tb" x="516" y="392" dominant-baseline="central">R1 22 Ω</text>
+<!-- C1 -->
+<rect x="597" y="410" width="16" height="14" rx="3" fill="#2F4F7F"/>
+<rect x="597" y="410" width="16" height="4" fill="#C8C8C8"/>
+<text class="tb" x="605" y="392" text-anchor="middle" dominant-baseline="central">C1</text>
+<!-- nhãn linh kiện trong vùng f-j -->
+<line x1="240" y1="333" x2="240" y2="242" stroke="#888" stroke-dasharray="3 3"/>
+<path d="M403 350 L412 341 L412 242" fill="none" stroke="#888" stroke-dasharray="3 3"/>
+<path d="M473 314 L482 305 L482 242" fill="none" stroke="#888" stroke-dasharray="3 3"/>
+<rect x="210" y="223" width="60" height="19" rx="4" fill="#fff" stroke="#A08850"/><text class="tb" x="240" y="233" text-anchor="middle" dominant-baseline="central">R2 1 kΩ</text>
+<rect x="389" y="223" width="46" height="19" rx="4" fill="#fff" stroke="#993C1D"/><text class="tb" x="412" y="233" text-anchor="middle" dominant-baseline="central">LED2</text>
+<rect x="459" y="223" width="46" height="19" rx="4" fill="#fff" stroke="#993C1D"/><text class="tb" x="482" y="233" text-anchor="middle" dominant-baseline="central">LED1</text>
+</svg>
+<figcaption>Hình 6. Vị trí từng linh kiện và dây (chỉ vẽ cột 1–16), nhìn từ trên xuống, cạnh dưới hình là phía bạn ngồi. Mọi dây đi ra ngoài board đều là dây đực-cái. Trên hàng nguồn, cắm vào lỗ gần nhất trên đúng hàng là được, không cần đúng cột như hình.</figcaption>
+</figure>
+
+<table>
+<tr><th>Linh kiện</th><th>Chân 1 → lỗ</th><th>Chân 2 → lỗ</th><th>Chân 3 → lỗ</th></tr>
+<tr><td>Q1 S8050 (mặt phẳng có chữ quay về phía bạn, tức phía hàng a)</td><td>E → <b>e7</b></td><td>B → <b>e8</b></td><td>C → <b>e9</b></td></tr>
+<tr><td>R2 1 kΩ</td><td><b>c4</b></td><td><b>c8</b></td><td></td></tr>
+<tr><td>Dây đực-đực</td><td><b>a7</b></td><td>hàng <b>GND</b> phía 5V</td><td></td></tr>
+<tr><td>LED2</td><td>chân ngắn (−) → <b>b9</b></td><td>chân dài (+) → <b>b11</b></td><td></td></tr>
+<tr><td>LED1</td><td>chân ngắn (−) → <b>d11</b></td><td>chân dài (+) → <b>d13</b></td><td></td></tr>
+<tr><td>R1 22 Ω</td><td><b>a13</b></td><td>hàng <b>5V</b> (bắc ngang qua hàng GND nếu hàng GND nằm sát hàng a)</td><td></td></tr>
+<tr><td>C1 220 µF (nên có)</td><td>chân dài (+) → hàng <b>5V</b>, cột 16</td><td>chân vạch (−) → hàng <b>GND</b> phía 5V, cột 16</td><td></td></tr>
+</table>
+
+<!-- ============ 8. CÁC BƯỚC ============ -->
+<h2 class="pb">8. Các bước lắp ráp</h2>
+<div class="callout warn"><b class="k">Trước khi bắt đầu</b>
+<b>Rút cáp USB khỏi ESP32.</b> Mọi thao tác cắm, rút, sửa dây đều làm khi mạch <b>không có điện</b>.</div>
+
+<div class="step"><span class="num">Bước 0</span><span class="ttl">Chuẩn bị breadboard</span>
+<ul>
+<li>Đặt breadboard trên bàn gỗ hoặc nhựa, số cột tăng dần từ trái sang phải. Khi đó hàng a ở phía gần bạn, hàng j ở phía xa, giống hình 6.</li>
+<li>Dán băng keo ghi <b>"5V"</b> cạnh cặp hàng nguồn gần bạn (sát hàng a), ghi <b>"3V3"</b> cạnh cặp hàng nguồn phía xa (sát hàng j).</li>
+<li>Xem vạch đỏ/xanh có bị ngắt ở giữa không. Nếu có, chỉ dùng nửa trái (cột 1–25).</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 1</span><span class="ttl">Cắm transistor Q1</span>
+<ul>
+<li>Mặt phẳng có chữ <b>quay về phía bạn</b> (phía hàng a), chân chĩa xuống. Như vậy chân E nằm bên trái, chân C bên phải.</li>
+<li>Cắm 3 chân vào <b>e7 (E), e8 (B), e9 (C)</b>. Ấn nhẹ cho đều, đừng bẻ cong chân quá mức.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 2</span><span class="ttl">Cắm điện trở R2 (1 kΩ: nâu-đen-đỏ)</span>
+<ul>
+<li>Bẻ hai chân xuống, cắm vào <b>c4</b> và <b>c8</b>. Điện trở không phân biệt chiều.</li>
+<li>Kiểm tra: một chân R2 nằm cùng cột 8 với chân B của Q1.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 3</span><span class="ttl">Nối chân E xuống GND</span>
+<ul>
+<li>Dùng 1 dây <b>đực-đực</b>: một đầu cắm <b>a7</b>, đầu kia cắm vào hàng <b>GND</b> (vạch xanh) phía 5V.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 4</span><span class="ttl">Cắm LED2</span>
+<ul>
+<li>Chân <b>ngắn (−)</b> vào <b>b9</b> (cùng cột với chân C của Q1), chân <b>dài (+)</b> vào <b>b11</b>.</li>
+<li>Đừng cắt ngắn chân LED trước khi cắm, vì cắt rồi sẽ không phân biệt được + và −.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 5</span><span class="ttl">Cắm LED1</span>
+<ul>
+<li>Chân <b>ngắn (−)</b> vào <b>d11</b> (cùng cột với chân dài của LED2), chân <b>dài (+)</b> vào <b>d13</b>.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 6</span><span class="ttl">Cắm điện trở R1 (22 Ω: đỏ-đỏ-đen)</span>
+<ul>
+<li>Một chân vào <b>a13</b>, chân kia vào hàng <b>5V</b> (dấu +, vạch đỏ, cặp sát hàng a).</li>
+<li>Nếu hàng GND nằm giữa hàng a và hàng 5V (như hình 6), R1 phải <b>bắc ngang qua hàng GND</b>. Uốn hai chân rộng ra cho vừa, chỉ cắm vào a13 và một lỗ của hàng 5V. Đoạn chân để trần nằm phía trên, không cắm vào hay chạm lỗ nào của hàng GND.</li>
+<li><span class="r">Kiểm tra kỹ giá trị:</span> 22 Ω là đỏ-đỏ-<b>đen</b>. Đừng nhầm với 220 Ω (đỏ-đỏ-<b>nâu</b>), vì nhầm thì LED rất yếu.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 7</span><span class="ttl">Cắm tụ C1 (nên có)</span>
+<ul>
+<li>Chân <b>dài (+)</b> vào hàng <b>5V</b>, chân phía có <b>vạch (−)</b> vào hàng <b>GND</b> cùng cặp, ở khoảng cột 16.</li>
+<li>Hai hàng nguồn nằm sát nhau, khớp với khoảng cách hai chân tụ, nên <b>cắm thẳng xuống, không cần bẻ chân</b>. Thứ tự hàng + và − thế nào cũng được, miễn đúng chiều.</li>
+<li>Muốn tụ thấp gọn thì có thể cắt bớt cả hai chân. Tụ khác LED: vạch (−) in trên thân nên cắt chân rồi vẫn nhận ra chiều.</li>
+<li><span class="r">Không cắm ngược chiều.</span> Tụ cắm ngược có thể phồng hoặc nổ.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 8</span><span class="ttl">Nối ESP32 sang breadboard (5 dây đực-cái)</span>
+<p style="margin:4px 0">Đầu cái cắm vào chân ESP32, đầu đực cắm vào breadboard. Nối <b>dây GND trước</b>, rồi tới các dây còn lại:</p>
+<ol>
+<li><b>GND</b> (cạnh trái, cạnh VIN) → hàng <b>GND</b> phía 5V.</li>
+<li><b>VIN</b> → hàng <b>5V</b>.</li>
+<li><b>D13</b> → lỗ <b>a4</b>.</li>
+<li><b>GND</b> (cạnh phải, cạnh 3V3) → hàng <b>GND</b> phía 3V3.</li>
+<li><b>3V3</b> → hàng <b>3V3</b>.</li>
+</ol>
+<p style="margin:4px 0">Đặt ESP32 nằm cạnh breadboard. <b>Không</b> cắm ESP32 lên breadboard, vì board 30 chân quá rộng.</p></div>
+
+<div class="step"><span class="num">Bước 9</span><span class="ttl">Nối module thu V1222</span>
+<ul>
+<li>Rút 3 dây cái-cái cũ đang nối module thu với ESP32.</li>
+<li><b>VCC</b> → hàng <b>3V3</b> (dây đực-cái). <b>GND</b> → hàng <b>GND</b> phía 3V3 (dây đực-cái).</li>
+<li><b>OUT</b> → chân <b>D4</b> của ESP32 (dây cái-cái).</li>
+<li><span class="r">Không bao giờ</span> nối VCC của module thu vào hàng 5V.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 10</span><span class="ttl">Nối cảm biến DHT11</span>
+<ul>
+<li>Đọc chữ in trên DHT11 để biết chân nào là VCC, GND, DATA.</li>
+<li><b>VCC (+)</b> → hàng <b>3V3</b> (dây đực-cái). <b>GND (−)</b> → hàng <b>GND</b> phía 3V3 (dây đực-cái).</li>
+<li><b>DATA (S)</b> → chân <b>D27</b> của ESP32 (dây cái-cái kèm theo DHT11).</li>
+<li>Đặt DHT11 <b>cách ESP32 và LED 15–20 cm</b>, không để sát dàn lạnh hay chỗ gió thổi thẳng vào, để đo đúng nhiệt độ phòng.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 11</span><span class="ttl">Chỉnh hướng LED</span>
+<ul>
+<li>Nhẹ tay bẻ chân hai LED cho đầu LED nằm ngang, chĩa ra mép breadboard, về phía máy lạnh.</li>
+<li>Bẻ xong, kiểm tra chân LED <b>không chạm</b> vào chân linh kiện khác.</li>
+</ul></div>
+
+<div class="step"><span class="num">Bước 12</span><span class="ttl">Dò lại theo danh sách ở mục 9, rồi mới cắm điện</span></div>
+
+<!-- ============ 9. CHECKLIST ============ -->
+<h2 class="pb">9. Kiểm tra trước khi cấp điện</h2>
+<p>Dò từng dòng dưới đây và đánh dấu. <b>Chỉ cắm USB khi tất cả đều đúng.</b></p>
+<ul class="check">
+<li>Hàng 5V và hàng 3V3 là hai cặp riêng, đã dán nhãn, <b>không có dây nào nối giữa hai hàng này</b>.</li>
+<li>Không có dây hay chân linh kiện nào nối thẳng hàng <b>+</b> với hàng <b>−</b> của cùng một cặp (trừ tụ C1, đúng chiều).</li>
+<li>Q1 đúng chiều: mặt phẳng quay về phía bạn; E ở cột 7 (nối GND), B ở cột 8, C ở cột 9.</li>
+<li>R2 là 1 kΩ (nâu-đen-đỏ), nối c4 với c8.</li>
+<li>R1 là <b>22 Ω</b> (đỏ-đỏ-đen), nối a13 với hàng 5V. <b>Có R1</b>, không bỏ sót.</li>
+<li>Hai LED đúng chiều: chân dài (+) quay về phía R1. LED2: b9 (−), b11 (+). LED1: d11 (−), d13 (+).</li>
+<li>Tụ C1 (nếu có): vạch (−) vào hàng GND, chân dài vào hàng 5V.</li>
+<li>Module thu và DHT11 lấy nguồn ở hàng <b>3V3</b>, <b>không</b> ở hàng 5V.</li>
+<li>D13 vào a4. D4 vào OUT module thu. D27 vào DATA DHT11.</li>
+<li>Hai chân GND của ESP32 đều đã nối xuống breadboard (một ở phía 5V, một ở phía 3V3).</li>
+<li>Board ESP32 và breadboard đặt trên mặt khô, không phải kim loại. Không có mẩu chân linh kiện thừa rơi trên mạch.</li>
+</ul>
+
+<h3>Lần đầu cấp điện</h3>
+<ol>
+<li>Cắm USB vào <b>cổng USB máy tính hoặc cục sạc điện thoại 5V</b>.</li>
+<li>Quan sát trong <b>10 giây</b>: đèn nguồn trên ESP32 sáng, không có mùi khét, không có linh kiện nào bốc khói hay phát tiếng lách tách.</li>
+<li>Sau 1 phút, chạm nhẹ đầu ngón tay vào Q1, R1 và chip trên ESP32: <b>chỉ được hơi ấm hoặc nguội</b>. Lúc chưa phát lệnh, LED tắt nên Q1 và R1 phải nguội.</li>
+<li>Có bất cứ điều gì bất thường thì <b>rút USB ngay</b>, rồi xem mục 12.</li>
+</ol>
+
+<div class="callout ok"><b class="k">An toàn cho người</b>
+Mạch chạy điện 5V nên không gây giật, có chạm tay vào cũng không nguy hiểm. Điều cần tránh là làm hỏng linh kiện. <b>Tuyệt đối không nối mạch này với điện lưới 220V.</b></div>
+
+<!-- ============ 10. KIỂM TRA HOẠT ĐỘNG ============ -->
+<h2 class="pb">10. Kiểm tra hoạt động</h2>
+<p>Firmware bản 01/12/2026 dùng chân D13 (phát), D4 (thu) và D27 (DHT11). Nếu ESP32 còn chạy bản cũ chưa có DHT11, cần nạp lại một lần. Mạch phát và module thu thì chạy được với cả hai bản.</p>
+<ol>
+<li><b>Kết nối điện thoại:</b> vào WiFi tên <code>IR-Remote</code>, mật khẩu bạn đặt trong <code>secrets.h</code>. Mở trình duyệt, vào <code>192.168.4.1</code>. Trang không mở được thì tạm tắt 4G của điện thoại.</li>
+<li><b>Thử bằng camera:</b> mở camera trước của điện thoại, chĩa vào 2 LED, bấm <b>Phát mã A</b>. Thấy hai LED chớp màu tím là đạt.</li>
+<li><b>Thử module thu:</b> bấm remote gốc hướng vào module thu, đèn nhỏ trên module phải nháy.</li>
+<li><b>Thử máy lạnh:</b> đứng cách 1 m, 2 m, 3 m… lần lượt bấm <b>Phát mã A</b> và <b>Phát mã B</b>. Ghi lại khoảng cách xa nhất mà máy lạnh còn kêu bíp. Không có điện thoại thì bấm nút <b>BOOT</b> trên ESP32: mỗi lần bấm phát luân phiên mã A, B.</li>
+<li><b>DHT11:</b> ở đầu trang <code>192.168.4.1</code> có ô hiện <b>nhiệt độ (°C)</b> và <b>độ ẩm (%)</b>, tự cập nhật mỗi 5 giây. Sau khi cắm điện khoảng 5–10 giây là có số. Thử hà hơi vào cảm biến: độ ẩm phải tăng lên rõ rệt. Nếu ô báo "Chưa đọc được DHT11" thì xem lại 3 dây của DHT11. Khi cắm máy tính, có thể gõ lệnh <code>t</code> trong Serial Monitor (115200) để in nhiệt độ, độ ẩm.</li>
+</ol>
+
+<!-- ============ 11. AN TOÀN ============ -->
+<h2>11. An toàn: tránh chập, cháy, hư hỏng</h2>
+<table>
+<tr><th style="width:30%">Không được làm</th><th style="width:35%">Hậu quả</th><th>Cách phòng tránh</th></tr>
+<tr><td><b>Nối hàng 5V với hàng 3V3</b></td><td>5V đi ngược vào mạch 3,3V của ESP32, có thể làm hỏng chip. Module thu và DHT11 gửi tín hiệu 5V vào chân ESP32.</td><td>Dán nhãn hai cặp hàng nguồn. Dò lại trước mỗi lần cấp điện.</td></tr>
+<tr><td><b>Chập + với −</b> (dây tuột, chân linh kiện chạm nhau)</td><td>Cổng USB tự ngắt hoặc nóng, có thể hỏng ESP32 hoặc cáp.</td><td>Rút điện khi sửa. Không để mẩu chân thừa trên mạch. Bẻ gọn chân linh kiện.</td></tr>
+<tr><td><b>Bỏ R1</b> hoặc dùng R1 nhỏ hơn 22 Ω</td><td>Dòng quá lớn làm cháy LED và Q1.</td><td>Luôn có R1 = 22 Ω trong mỗi nhánh LED.</td></tr>
+<tr><td><b>Cấp nguồn trên 5V</b> vào VIN (adapter 9V, 12V)</td><td>Mạch phát cắm ở VIN nhận nguyên điện áp đó, LED và Q1 cháy.</td><td>Chỉ dùng cổng USB máy tính hoặc cục sạc điện thoại 5V.</td></tr>
+<tr><td><b>Cắm tụ ngược chiều</b></td><td>Tụ nóng, phồng, có thể nổ.</td><td>Vạch (−) luôn vào hàng GND.</td></tr>
+<tr><td><b>Cắm sai chân Q1</b></td><td>LED không sáng, hoặc sáng liên tục làm Q1 nóng.</td><td>Đối chiếu E-B-C với hình shop. Phát hiện Q1 nóng thì rút điện ngay.</td></tr>
+<tr><td><b>Sửa mạch khi đang có điện</b></td><td>Dễ chập ngẫu nhiên khi rút cắm dây.</td><td>Luôn rút USB trước khi động vào mạch.</td></tr>
+<tr><td><b>Đặt mạch trên kim loại, chỗ ẩm</b>, hoặc dưới dàn lạnh (nước ngưng nhỏ giọt)</td><td>Chập chân hàn mặt dưới ESP32, gỉ chân linh kiện.</td><td>Lót bìa hoặc nhựa. Đặt xa chỗ có nước.</td></tr>
+<tr><td><b>Tĩnh điện</b> khi cầm ESP32 (mùa khô, thảm, áo len)</td><td>Có thể làm hỏng chip.</td><td>Chạm tay vào vật kim loại lớn (khung bàn, vỏ máy tính) trước khi cầm board. Cầm board ở mép.</td></tr>
+<tr><td><b>Giật, kéo cáp USB</b> khi đang cắm</td><td>Lỏng hoặc gãy cổng USB-C trên ESP32.</td><td>Cố định cáp bằng băng keo, để dư chiều dài.</td></tr>
+<tr><td><b>Ép chân linh kiện quá mạnh</b> vào breadboard</td><td>Cong gãy chân, hỏng lò xo trong lỗ breadboard.</td><td>Cắm thẳng, ấn nhẹ. Chân quá dài thì cắt bớt (với LED, chỉ cắt sau khi đã đánh dấu +/−).</td></tr>
+</table>
+
+<div class="callout warn"><b class="k">Dấu hiệu phải rút điện ngay</b>
+Có mùi khét. Linh kiện nóng đến mức không giữ tay được. Đèn nguồn ESP32 tắt hoặc chập chờn. Máy tính báo "USB device over current". ESP32 khởi động lại liên tục.</div>
+
+<!-- ============ 12. XỬ LÝ SỰ CỐ ============ -->
+<h2>12. Xử lý sự cố</h2>
+<table>
+<tr><th style="width:28%">Hiện tượng</th><th style="width:36%">Nguyên nhân thường gặp</th><th>Cách xử lý</th></tr>
+<tr><td>ESP32 không lên đèn, máy tính không nhận</td><td>Cáp USB chỉ để sạc. Chập 5V với GND trên breadboard.</td><td>Rút USB. Rút 2 dây VIN và 3V3 khỏi breadboard rồi cắm lại USB: nếu ESP32 chạy thì lỗi chập nằm trên breadboard. Thử cáp khác.</td></tr>
+<tr><td>ESP32 khởi động lại liên tục khi phát lệnh</td><td>Nguồn yếu, sụt áp khi LED chớp.</td><td>Cắm thêm tụ C1. Dùng cục sạc tốt hoặc cổng USB khác.</td></tr>
+<tr><td>Camera không thấy LED chớp</td><td>LED cắm ngược. Q1 sai chân. Dây D13 không ở a4. R2 không cùng cột với chân B.</td><td>Dò lại bước 1–6. Một LED cắm ngược là cả nhánh tắt.</td></tr>
+<tr><td>LED sáng liên tục (camera thấy sáng mãi)</td><td>Q1 cắm sai (C và E đổi chỗ), hoặc chân B chạm nguồn.</td><td>Rút điện ngay, kiểm tra lại Q1.</td></tr>
+<tr><td>Q1 hoặc R1 nóng</td><td>R1 sai giá trị (nhỏ hơn 22 Ω), LED bị chập, Q1 sai chân.</td><td>Rút điện, đọc lại vòng màu, kiểm tra LED.</td></tr>
+<tr><td>Tầm phát vẫn ngắn</td><td>LED chưa hướng về máy lạnh. R1 nhầm 220 Ω. Một LED ngược chiều.</td><td>Bẻ LED hướng về máy lạnh, đọc lại R1, kiểm tra chiều LED.</td></tr>
+<tr><td>Module thu không bắt được mã, đèn không nháy</td><td>Hàng 3V3 chưa có điện: thiếu dây 3V3 hoặc dây GND phía 3V3. Dây OUT chưa vào D4.</td><td>Kiểm tra 2 dây từ ESP32 sang cặp hàng nguồn 3V3 và dây OUT.</td></tr>
+<tr><td>Trang web báo "Chưa đọc được DHT11"</td><td>Dây DATA không ở D27. VCC chưa nối hàng 3V3, hoặc GND chưa nối. Cắm nhầm thứ tự chân của DHT11. ESP32 còn chạy firmware cũ.</td><td>Rút điện, đọc lại chữ in trên DHT11 và kiểm tra 3 dây. Nạp firmware bản 01/12/2026.</td></tr>
+<tr><td>Nhiệt độ cao hơn thực tế vài độ</td><td>DHT11 đặt sát ESP32 hoặc sát LED. DHT11 vốn có sai số ±2°C.</td><td>Đặt DHT11 cách ESP32 15–20 cm. So với nhiệt kế khác nếu cần.</td></tr>
+</table>
+
+<!-- ============ PHỤ LỤC ============ -->
+<h2 class="pb">Phụ lục A: thêm nhánh LED thứ 2 (tùy chọn)</h2>
+<p>Thêm nhánh 2 khi bạn muốn phủ rộng hơn, ví dụ ESP32 đặt ở góc phòng hoặc phải phát về hai hướng. Mỗi nhánh gồm 2 LED và 1 điện trở 22 Ω, dùng chung transistor Q1.</p>
+<table>
+<tr><th>Linh kiện</th><th>Chân 1 → lỗ</th><th>Chân 2 → lỗ</th></tr>
+<tr><td>Dây đực-đực (nối với cực C của Q1)</td><td><b>a9</b></td><td><b>a20</b></td></tr>
+<tr><td>LED4</td><td>chân ngắn (−) → <b>b20</b></td><td>chân dài (+) → <b>b22</b></td></tr>
+<tr><td>LED3</td><td>chân ngắn (−) → <b>d22</b></td><td>chân dài (+) → <b>d24</b></td></tr>
+<tr><td>R3 22 Ω</td><td><b>a24</b></td><td>hàng <b>5V</b></td></tr>
+</table>
+<ul>
+<li>Bẻ hai LED của nhánh 2 chĩa lệch nhánh 1 khoảng 30–40°, để phủ rộng hơn.</li>
+<li>Tổng dòng khoảng 170 mA, Q1 (chịu được 500 mA trở lên) và cổng USB (500 mA) vẫn dư sức. Nên có tụ C1.</li>
+<li>Mọi linh kiện vẫn nằm trong nửa trái (cột 1–25), không bị ảnh hưởng nếu hàng nguồn đứt ở giữa.</li>
+</ul>
+
+<h2>Phụ lục B: thông số tính toán</h2>
+<table>
+<tr><th>Thông số</th><th>Giá trị</th><th>Cách tính, ghi chú</th></tr>
+<tr><td>Điện áp VIN khi cắm USB</td><td>4,7–5,0 V</td><td>Có hao một chút qua mạch bảo vệ trên ESP32</td></tr>
+<tr><td>Áp rơi trên mỗi LED TSAL6200</td><td>khoảng 1,35 V</td><td>Theo datasheet, ở 100 mA</td></tr>
+<tr><td>Dòng qua LED</td><td>khoảng 85–95 mA</td><td>(5 V − 2 × 1,35 V − 0,2 V) ÷ 22 Ω. Dưới mức tối đa 100 mA, và LED chỉ chớp khi phát lệnh</td></tr>
+<tr><td>Dòng vào chân B của Q1</td><td>khoảng 2,6 mA</td><td>(3,3 V − 0,7 V) ÷ 1 kΩ. Đủ để Q1 đóng hoàn toàn với dòng 100–300 mA</td></tr>
+<tr><td>Cường độ phát của TSAL6200</td><td>40 mW/sr ở 100 mA</td><td>Góc phát 34° (±17°)</td></tr>
+<tr><td>Tổng dòng lúc cao nhất</td><td>khoảng 330 mA (1 nhánh), 420 mA (2 nhánh)</td><td>ESP32 khi bật WiFi 80–240 mA. Module thu và DHT11 dưới 5 mA</td></tr>
+<tr><td>Tầm phát ước tính</td><td>3–6 m</td><td>Ước lượng, phụ thuộc hướng chĩa và mắt nhận của máy lạnh. Đo thực tế theo mục 10</td></tr>
+</table>
+
+<p class="meta" style="margin-top:16px">Firmware: <code>ir_test/ir_test.ino</code> · WiFi <code>IR-Remote</code> (mật khẩu trong <code>secrets.h</code>) · Trang điều khiển <code>http://192.168.4.1</code></p>
+
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  function dot(g, x, y, r) { var c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r); g.appendChild(c); }
+  // Hình 3
+  var g1 = document.getElementById('holes-bb1');
+  [41, 57, 83, 98, 113, 128, 143, 175, 190, 205, 220, 235, 267, 283].forEach(function (y) {
+    for (var n = 0; n < 14; n++) dot(g1, 70 + n * 26, y, 2.2);
+  });
+  // Hình 6
+  var g2 = document.getElementById('holes-bb2');
+  var skip = { '115,426': 1, '185,426': 1, '185,408': 1, '500,408': 1, '115,130': 1, '220,130': 1, '325,130': 1 };
+  [130, 148, 196, 214, 232, 250, 268, 304, 322, 340, 358, 376, 408, 426].forEach(function (y) {
+    for (var n = 0; n < 16; n++) { var x = 80 + n * 35; if (!skip[x + ',' + y]) dot(g2, x, y, 2.4); }
+  });
+  var cn = document.getElementById('colnums');
+  for (var n = 0; n < 16; n++) { var t = document.createElementNS(NS, 'text'); t.setAttribute('x', 80 + n * 35); t.setAttribute('y', 172); t.textContent = n + 1; cn.appendChild(t); }
+  // Hình 4: chân ESP32
+  var pins = document.getElementById('esp-pins');
+  var L = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+  var R = ['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+  var useL = { D27: '#BA7517', D13: '#BA7517', GND: '#666', VIN: '#E24B4A' };
+  var useR = { D4: '#BA7517', GND: '#666', '3V3': '#7F77DD' };
+  function pin(x, y, label, color, tx, anchor) {
+    var c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 4.5);
+    if (color) { c.setAttribute('fill', color); } else { c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#888'); }
+    pins.appendChild(c);
+    var t = document.createElementNS(NS, 'text'); t.setAttribute('x', tx); t.setAttribute('y', y); t.setAttribute('dominant-baseline', 'central');
+    t.setAttribute('text-anchor', anchor); t.setAttribute('class', color ? 'tb' : 'ts'); t.textContent = label; pins.appendChild(t);
+  }
+  for (var i = 0; i < 15; i++) {
+    var y = 90 + i * 26;
+    pin(262, y, L[i], useL[L[i]], 272, 'start');
+    pin(418, y, R[i], useR[R[i]], 408, 'end');
+  }
+})();
+</script>
+</body>
+</html>

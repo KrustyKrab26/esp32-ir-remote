@@ -1,0 +1,9 @@
+{
+  "name": "Nhà mình",
+  "short_name": "Nhà mình",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f4f7",
+  "theme_color": "#185FA5",
+  "icons": [{ "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

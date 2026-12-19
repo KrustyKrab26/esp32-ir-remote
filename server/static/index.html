@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f6fd6">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg">
+<title>Nhà mình</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--fg:#1d2228;--mut:#6b7380;--acc:#0f6fd6;--acc2:#e6effb;--line:#dde2e8;--ok:#16a34a;--bad:#dc2626;--me:#0f6fd6;--bot:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1216;--card:#1a1f26;--fg:#e7eaee;--mut:#9aa3ad;--acc:#4c9bff;--acc2:#1c2a3c;--line:#2b323b;--me:#2a74d6;--bot:#202731}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);display:flex;justify-content:center;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{width:100%;max-width:560px;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;padding-top:max(10px,env(safe-area-inset-top))}
+header h1{font-size:20px;margin:0;flex:1;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#aaa;display:inline-block}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.wait{background:#e0a400}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:var(--card);font-size:14px;border:1px solid var(--line);white-space:nowrap}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
+.card{background:var(--card);border-radius:18px;margin:6px 12px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.acrow{display:flex;align-items:center;gap:12px}
+.pwr{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc2);color:var(--mut);display:grid;place-items:center;flex:none;transition:.2s}
+.pwr.on{background:var(--ok);color:#fff;box-shadow:0 0 0 4px rgba(22,163,74,.18)}
+.pwr .icon{width:26px;height:26px}
+.acinfo{flex:1;min-width:0}.acinfo b{font-size:16px}.mut{color:var(--mut);font-size:13px;margin-top:2px}
+.tempctl{display:flex;align-items:center;gap:6px}
+.round{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:24px;line-height:1;padding:0}
+#tv{font-size:30px;font-weight:700;min-width:62px;text-align:center}
+.morebtn{width:100%;margin-top:10px;border:0;background:var(--acc2);color:var(--acc);border-radius:10px;padding:8px;font-size:14px}
+.two{display:flex;gap:8px}.two .morebtn{flex:1 1 0;min-width:0}
+.morebtn.set{background:var(--acc);color:#fff}
+.tmitem{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.tmitem div{flex:1;min-width:0}
+.lbl{font-size:12px;color:var(--mut);margin:10px 0 4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.pill{flex:1 1 auto;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:14px}
+.seg button.sel,.pill.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.pill{width:100%;margin-top:10px}
+#chat{flex:1;overflow-y:auto;padding:8px 12px 4px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.msg{display:flex;flex-direction:column;max-width:86%}
+.msg.me{align-self:flex-end;align-items:flex-end}.msg.bot{align-self:flex-start}
+.bubble{padding:10px 13px;border-radius:18px;font-size:16px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
+.me .bubble{background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.bot .bubble{background:var(--bot);border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bot.err .bubble{color:var(--bad)}
+.meta{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut);margin:3px 6px 0}
+.say{border:0;background:transparent;color:var(--acc);padding:2px;display:grid;place-items:center}
+.say .icon{width:16px;height:16px}
+.speaking .bubble{box-shadow:0 0 0 2px var(--acc)}
+.typing .bubble{display:flex;gap:4px;padding:14px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+#sugg{display:flex;gap:6px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}
+#sugg::-webkit-scrollbar{display:none}
+#sugg button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px}
+footer{display:flex;align-items:center;gap:8px;padding:6px 12px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#q{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:12px 16px;font-size:16px;outline:none}
+#q:focus{border-color:var(--acc)}
+#send{display:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:#fff;place-items:center;padding:0}
+#mic{width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;padding:0;flex:none;position:relative;transition:transform .08s}
+#mic .icon{width:26px;height:26px}
+#mic.rec{background:var(--bad)}
+#mic.rec::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--bad);opacity:.35;transform:scale(var(--lv,1))}
+#mic.busy{opacity:.6}
+#toast{position:fixed;left:50%;top:12px;transform:translateX(-50%) translateY(-80px);background:#222;color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;transition:.25s;z-index:20;max-width:90%}
+#toast.show{transform:translateX(-50%) translateY(0)}
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--fg);width:min(92vw,420px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h3{margin:0 0 12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);flex:1;min-width:0;max-width:100%}
+.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--acc);color:#fff}
+.btn.sec{background:var(--acc2);color:var(--acc)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.btn.danger{background:var(--bad);color:#fff}
+/* Remote hoc duoc */
+#devs{display:flex;gap:6px;overflow-x:auto;padding:2px 12px 4px;scrollbar-width:none}
+#devs::-webkit-scrollbar{display:none}
+#devs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 11px;font-size:14px}
+#devs button.add{color:var(--acc);border-style:dashed}
+#devs button.on{border-color:var(--ok)}
+.acx{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:6px}
+.acx .tv{font-size:30px;font-weight:700;min-width:62px;text-align:center}
+.acx .pill{margin-top:12px}
+dialog.sheet{width:100%;max-width:560px;height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;padding:0}
+dialog.sheet[open]{display:flex;flex-direction:column}
+.sh-top{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+.sh-top h3{flex:1;margin:0;font-size:19px}
+.sh-top .btn{padding:8px 14px}
+.sh-body{flex:1;overflow-y:auto;padding:12px 14px 28px;padding-bottom:max(28px,env(safe-area-inset-bottom))}
+.sh-body h4{margin:6px 0 8px;font-size:17px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 13px;font-size:14px}
+.tabs button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.rb{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-size:15px;padding:6px 8px;position:relative;overflow-wrap:anywhere;transition:transform .08s,box-shadow .15s}
+.rb:active{transform:scale(.95)}
+.rb.pw{background:rgba(220,38,38,.12);color:var(--bad);border-color:transparent;font-weight:600}
+.rb.flash{box-shadow:0 0 0 3px var(--acc);background:var(--acc2)}
+.dpad{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,62px);gap:8px;justify-content:center;margin:16px 0}
+.dpad .rb{min-height:0;border-radius:50%;font-size:18px;padding:0}
+.rock{display:flex;justify-content:center;gap:48px;margin:14px 0}
+.rock .col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.rock .rb{width:72px;font-size:22px}
+.edit .rb::after{content:"✎";position:absolute;top:2px;right:6px;font-size:12px;color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:24px 8px;line-height:1.55}
+.hint{font-size:13px;color:var(--mut);line-height:1.45;margin:6px 0}
+.inp{width:100%;min-width:0;font:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);outline:none}
+.inp:focus{border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 4px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:14px}
+.chips button.done{border-color:var(--ok);color:var(--ok)}
+.chips button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.acts{display:flex;gap:8px;margin-top:14px}.acts .btn{flex:1}
+.wait{text-align:center;padding:20px 6px}
+.pulse{width:112px;height:112px;border-radius:50%;margin:8px auto 20px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;animation:pl 1.4s infinite}
+.pulse .icon{width:50px;height:50px}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(15,111,214,.45)}100%{box-shadow:0 0 0 28px rgba(15,111,214,0)}}
+.big{font-size:17px;line-height:1.5}
+.okmark{font-size:52px;color:var(--ok);line-height:1;margin:10px 0}
+.tips{text-align:left;font-size:14px;line-height:1.6;color:var(--mut);margin:14px 4px 0;padding-left:18px}
+</style></head><body>
+<div id="app">
+<header>
+  <h1>Nhà mình <span class="dot" id="dot" title="Kết nối"></span></h1>
+  <span class="chip" title="Nhiệt độ phòng"><svg class="icon" viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg><span id="t">--°</span></span>
+  <span class="chip" title="Độ ẩm phòng"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3s6 6.4 6 10.5A6 6 0 0 1 6 13.5C6 9.4 12 3 12 3z"/></svg><span id="h">--%</span></span>
+  <button class="iconbtn" onclick="openSettings()" aria-label="Cài đặt"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<section class="card" id="ac">
+  <div class="acrow">
+    <button id="pwr" class="pwr" onclick="togglePower()" aria-label="Bật/tắt máy lạnh"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
+    <div class="acinfo"><b>Máy lạnh</b><div class="mut" id="acSub">Đang tải...</div></div>
+    <div class="tempctl"><button class="round" onclick="tt(-1)" aria-label="Giảm">−</button><span id="tv">--</span><button class="round" onclick="tt(1)" aria-label="Tăng">+</button></div>
+  </div>
+  <div class="two"><button class="morebtn" id="moreBtn" onclick="toggleMore()">Chế độ, quạt ▾</button><button class="morebtn" id="tmBtn" onclick="openTimer('main')">Hẹn giờ</button></div>
+  <div id="moreBox" hidden>
+    <div class="lbl">Chế độ</div><div class="seg" id="modes"></div>
+    <div class="lbl">Quạt</div><div class="seg" id="fans"></div>
+    <button class="pill" id="sw" onclick="swg()">Đảo gió: tắt</button>
+  </div>
+</section>
+<nav id="devs" aria-label="Remote thiết bị khác"></nav>
+
+<main id="chat" aria-live="polite"></main>
+<div id="sugg"></div>
+<footer>
+  <input id="q" placeholder="Nhắn cho trợ lý..." enterkeyhint="send" autocomplete="off">
+  <button id="send" onclick="askInput()" aria-label="Gửi"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <button id="mic" onclick="micToggle()" aria-label="Nói"><svg class="icon" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+</footer>
+</div>
+
+<dialog id="settings">
+  <h3>Cài đặt</h3>
+  <div class="row"><span>Đọc to câu trả lời</span><input type="checkbox" id="optTts"></div>
+  <div class="row"><span>Giọng</span><select id="optVoice"></select></div>
+  <div class="row"><button class="btn sec" onclick="testVoice()">Nghe thử giọng</button></div>
+  <div class="row"><span>Hiện thời gian xử lý</span><input type="checkbox" id="optMs"></div>
+  <div class="row"><button class="btn sec" onclick="clearChat()">Xóa đoạn chat</button><button class="btn" onclick="closeSettings()">Xong</button></div>
+  <div class="mut" id="sysInfo"></div>
+</dialog>
+<dialog id="tmr">
+  <h3 id="tmTitle">Hẹn giờ</h3>
+  <div id="tmList"></div>
+  <div class="seg" id="tmAct"><button data-a="off">Tắt</button><button data-a="on">Bật</button></div>
+  <div class="lbl" id="tmLbl">Tắt sau</div>
+  <div class="chips" id="tmMins"></div>
+  <div class="row"><span>Hoặc lúc</span><input class="inp" type="time" id="tmAt" aria-label="Giờ hẹn"><button class="btn" onclick="addTimer({at:$('tmAt').value})">Hẹn</button></div>
+  <div class="hint" id="tmHint"></div>
+  <div class="acts"><button class="btn sec" onclick="$('tmr').close()">Xong</button></div>
+</dialog>
+<dialog id="rm" class="sheet">
+  <div class="sh-top">
+    <button class="iconbtn" onclick="closeRemotes()" aria-label="Đóng"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h3>Remote</h3>
+    <button class="btn sec" id="rmEdit" onclick="toggleEdit()">Sửa</button>
+  </div>
+  <div class="sh-body" id="rmBody"></div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const M=[['cool','Làm lạnh'],['dry','Hút ẩm'],['fan','Quạt'],['heat','Sưởi'],['auto','Tự động']];
+const F=[['auto','Tự động'],['low','Thấp'],['normal','Vừa'],['high','Cao']];
+const MV={cool:'làm lạnh',heat:'sưởi',dry:'hút ẩm',fan:'quạt',auto:'tự động'};
+const FV={auto:'tự động',low:'thấp',normal:'vừa',high:'cao'};
+const SUGG=['Bật máy lạnh','Tắt máy lạnh','30 phút nữa tắt máy lạnh','Giảm 1 độ','Tăng 1 độ','Phòng bao nhiêu độ?','Độ ẩm bao nhiêu?','Máy lạnh đang bật không?'];
+const SV='<svg class="icon" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const prefs=Object.assign({tts:true,ms:false,voice:null},JSON.parse(localStorage.getItem('prefs')||'{}'));
+const savePrefs=()=>localStorage.setItem('prefs',JSON.stringify(prefs));
+let S=null,busy=false,again=false,pact='',gen=0,sys={};
+
+function toast(m,ms=2200){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
+async function j(url,opt){const r=await fetch(url,opt);let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(d.detail||('HTTP '+r.status));return d}
+const post=(url,body)=>j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+
+// ---------- The may lanh (bam la gui, khong can AI) ----------
+function seg(id,arr,fn){$(id).innerHTML=arr.map(a=>`<button data-k="${a[0]}">${a[1]}</button>`).join('');
+  $(id).onclick=e=>{const b=e.target.closest('button');if(b&&S)fn(b.dataset.k)}}
+seg('modes',M,k=>{S.mode=k;change()});seg('fans',F,k=>{S.fan=k;change()});
+function draw(){if(!S)return;$('tv').textContent=S.temp+'°';$('pwr').classList.toggle('on',!!S.power);
+  $('acSub').textContent=S.power?`Đang bật · ${MV[S.mode]} · quạt ${FV[S.fan]}${S.swing?' · đảo gió':''}`:'Đang tắt';
+  for(const b of $('modes').children)b.classList.toggle('sel',b.dataset.k===S.mode);
+  for(const b of $('fans').children)b.classList.toggle('sel',b.dataset.k===S.fan);
+  $('sw').classList.toggle('sel',!!S.swing);$('sw').textContent=S.swing?'Đảo gió: bật':'Đảo gió: tắt'}
+function toggleMore(){const h=$('moreBox').hidden;$('moreBox').hidden=!h;$('moreBtn').textContent='Chế độ, quạt '+(h?'▴':'▾')}
+function sendAc(act){if(!S)return;gen++;if(act)pact=act;if(busy){again=true;return}goAc()}
+async function goAc(){const a=pact,t0=Date.now();pact='';again=false;busy=true;
+  try{const d=await post('/api/ac',{mode:S.mode,temp:S.temp,fan:S.fan,swing:S.swing,act:a||null});
+    busy=false;if(again){goAc();return}if(d.state){S=d.state;draw()}toast(d.msg+(prefs.ms?` (${Date.now()-t0} ms)`:''))}
+  catch(e){busy=false;toast(e.message);if(again)goAc()}}
+function change(){draw();sendAc('')}
+function tt(d){if(!S)return;S.temp=Math.min(30,Math.max(16,S.temp+d));change()}
+function swg(){if(!S)return;S.swing=!S.swing;change()}
+function togglePower(){if(S)sendAc(S.power?'off':'on')}
+let polling=false;
+async function poll(){if(busy||polling||document.hidden)return;const g=gen,tg=tmGen;polling=true;
+  try{const d=await j('/api/status');sys=d;if(tg===tmGen)setTimers(d.timers,d.timer_device);
+    $('dot').className='dot '+(d.ac&&d.llm==='ready'?'ok':(d.ac?'wait':'bad'));
+    if(d.room&&d.room.ok){$('t').textContent=d.room.t.toFixed(0)+'°';$('h').textContent=d.room.h.toFixed(0)+'%'}
+    if(d.ac&&!busy&&g===gen){S=d.ac;draw()}
+    if(!d.ac)$('acSub').textContent='Mất kết nối ESP32'}
+  catch(e){$('dot').className='dot bad'}finally{polling=false}}
+
+// ---------- Hen gio (ESP32 tu giu gio; app chi dat / huy / dem nguoc) ----------
+let TM=[],tmDev='',tmGen=0,tmFor='main',tmAct='off',tmBusy=false;
+const MINS=[[30,'30 phút'],[60,'1 tiếng'],[90,'1 tiếng rưỡi'],[120,'2 tiếng'],[180,'3 tiếng'],[240,'4 tiếng'],[360,'6 tiếng'],[480,'8 tiếng']];
+const hm=t=>{const d=new Date(t*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const leftText=t=>{const m=Math.max(1,Math.round(t-Date.now()/1000)/60),h=Math.floor(Math.ceil(m)/60),r=Math.ceil(m)%60;return(h?h+' tiếng ':'')+(r||!h?r+' phút':'').trim()};
+const VI={off:'Tắt',on:'Bật'};
+function tmLabel(id){const a=TM.filter(t=>t.target===id);return a.length?a.map(t=>`${VI[t.action]} lúc ${hm(t.at)}`).join(', '):'Hẹn giờ'}
+function setTimers(list,device){if(!list)return;TM=list.filter(t=>t.at>Date.now()/1000-2);tmDev=device||'';drawTimers()}
+function drawTimers(){const b=$('tmBtn');b.textContent=tmLabel('main');b.classList.toggle('set',TM.some(t=>t.target==='main'));
+  const x=$('acxTm');if(x&&cur){x.textContent=tmLabel(cur);x.classList.toggle('set',TM.some(t=>t.target===cur))}
+  if(!$('tmr').open)return;const mine=TM.filter(t=>t.target===tmFor);
+  $('tmList').innerHTML=mine.map(t=>`<div class="tmitem"><div><b>${VI[t.action]} lúc ${hm(t.at)}</b><div class="mut">còn ${leftText(t.at)}</div></div><button class="btn sec" data-del="${t.id}">Hủy</button></div>`).join('');
+  for(const b of $('tmAct').children)b.classList.toggle('sel',b.dataset.a===tmAct);
+  $('tmLbl').textContent=VI[tmAct]+' sau';
+  $('tmHint').textContent=!mine.length||mine.every(t=>t.on_device)?'Mạch ESP32 tự giữ giờ: tắt máy tính thì tới giờ nó vẫn chạy.'
+    :tmDev==='old'?'Mạch chưa có bản tự giữ giờ nên tới lúc đó máy tính phải còn bật.':'Chưa gửi được xuống mạch ESP32. Nối lại được là tui gửi tiếp.'}
+function openTimer(id){tmFor=id;tmAct='off';const d=id==='main'?null:dev(id);$('tmTitle').textContent='Hẹn giờ '+(d?sayDev(d):'máy lạnh');
+  $('tmAt').value='';$('tmr').showModal();drawTimers()}
+async function tmCall(fn,ok){if(tmBusy)return;tmBusy=true;tmGen++;
+  try{const d=await fn();tmGen++;setTimers(d.timers,d.device);toast(d.pending?'Mất kết nối ESP32: nối lại mới hủy được trên mạch':ok,d.pending?4000:1800)}
+  catch(e){toast(e.message,3500)}finally{tmBusy=false}}
+function addTimer(when){if('at'in when&&!when.at){toast('Bạn chọn giờ đã nha');return}
+  tmCall(()=>post('/api/timers',{target:tmFor,action:tmAct,...when}),'Đã hẹn giờ '+VI[tmAct].toLowerCase())}
+$('tmMins').innerHTML=MINS.map(([m,t])=>`<button data-m="${m}">${t}</button>`).join('');
+$('tmMins').onclick=e=>{const b=e.target.closest('button');if(b)addTimer({minutes:+b.dataset.m})};
+$('tmAct').onclick=e=>{const b=e.target.closest('button');if(b){tmAct=b.dataset.a;drawTimers()}};
+$('tmList').onclick=e=>{const b=e.target.closest('[data-del]');if(b)tmCall(()=>j('/api/timers/'+b.dataset.del,{method:'DELETE'}),'Đã hủy hẹn giờ')};
+setTimeout(poll);setInterval(poll,5000);document.addEventListener('visibilitychange',poll);
+
+// ---------- Chat ----------
+const chat=$('chat');
+let log=JSON.parse(localStorage.getItem('chatlog')||'[]');
+function saveLog(){log=log.slice(-40);localStorage.setItem('chatlog',JSON.stringify(log))}
+function scrollEnd(){chat.scrollTop=chat.scrollHeight}
+function bubble(role,text,opts={}){const d=document.createElement('div');d.className='msg '+role;
+  const b=document.createElement('div');b.className='bubble';b.textContent=text;d.appendChild(b);
+  if(role.startsWith('bot')&&!opts.noSay){const m=document.createElement('div');m.className='meta';
+    const s=document.createElement('button');s.className='say';s.innerHTML=SV;s.setAttribute('aria-label','Đọc lại');
+    s.onclick=()=>{unlockAudio();speak(b.textContent,d)};m.appendChild(s);
+    if(opts.ms){const t=document.createElement('span');t.textContent=opts.ms;m.appendChild(t)}
+    d.appendChild(m)}
+  chat.appendChild(d);scrollEnd();return d}
+function typing(){const d=document.createElement('div');d.className='msg bot typing';d.innerHTML='<div class="bubble"><i></i><i></i><i></i></div>';chat.appendChild(d);scrollEnd();return d}
+function msText(t){if(!prefs.ms||!t)return'';const n={asr_ms:'nghe',llm_ms:'hiểu',tools_ms:'làm',chat_ms:'đáp',total_ms:'tổng'};
+  return Object.entries(t).filter(([k])=>n[k]).map(([k,v])=>n[k]+' '+v).join(' · ')+' ms'}
+function addMe(text){bubble('me',text);log.push(['me',text]);saveLog()}
+function addBot(d){const el=bubble('bot',d.reply,{ms:msText(d.timings)});log.push(['bot',d.reply]);saveLog();
+  if(d.state){S=d.state;draw()}speak(d.reply,el);
+  if((d.actions||[]).some(a=>a.result&&a.result.other))loadRemotes();
+  if((d.actions||[]).some(a=>a.tool==='timer')){tmGen++;poll()}}
+function addErr(m){bubble('bot err',m,{noSay:true})}
+function renderLog(){chat.innerHTML='';
+  if(!log.length)bubble('bot','Chào bạn! Tui bật tắt được máy lạnh, hẹn giờ, chỉnh nhiệt độ, quạt, đảo gió, cho bạn biết nhiệt độ và độ ẩm trong phòng, và bấm remote TV, quạt, đèn... mà bạn dạy tui ở mục Remote. Bạn bấm micro rồi nói, hoặc nhắn cho tui nha.',{noSay:true});
+  for(const[r,t]of log)bubble(r,t,r==='bot'?{}:{})}
+renderLog();
+function drawSugg(){const extra=[];
+  for(const d of (R.devices||[])){const k=new Set(d.buttons.map(b=>b.key)),n=sayDev(d);
+    if(d.ac){extra.push((d.ac.state&&d.ac.state.power?'Tắt ':'Bật ')+n);continue}
+    if(k.has('power')||k.has('off'))extra.push('Tắt '+n);if(k.has('vol_up'))extra.push('Tăng âm lượng '+n)}
+  $('sugg').innerHTML=[...SUGG.slice(0,2),...extra.slice(0,4),...SUGG.slice(2)].map(s=>`<button>${esc(s)}</button>`).join('')}
+$('sugg').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};
+const q=$('q');
+q.addEventListener('input',()=>{const has=q.value.trim().length>0;$('send').style.display=has?'grid':'none';$('mic').style.display=has?'none':'grid'});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();askInput()}});
+function askInput(){const t=q.value.trim();if(!t)return;q.value='';q.dispatchEvent(new Event('input'));ask(t)}
+async function ask(text){unlockAudio();stopSpeak();addMe(text);const ty=typing();
+  try{const d=await post('/api/chat',{text});ty.remove();addBot(d)}catch(e){ty.remove();addErr('Lỗi: '+e.message)}}
+
+// ---------- Doc to (VieNeu-TTS, PCM 24 kHz phat dan) ----------
+let actx=null,speakId=0,srcs=[];
+function unlockAudio(){try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function stopSpeak(){speakId++;for(const s of srcs){try{s.stop()}catch(e){}}srcs=[];document.querySelectorAll('.speaking').forEach(e=>e.classList.remove('speaking'))}
+async function speak(text,el){if(!prefs.tts||!text||!actx)return;stopSpeak();const id=speakId;el&&el.classList.add('speaking');
+  try{const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice:prefs.voice})});
+    if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
+    const rd=r.body.getReader();let t=actx.currentTime+0.05,end=t,pend=new Uint8Array(0);
+    const play=bytes=>{const n=bytes.length>>1;if(!n)return;const dv=new DataView(bytes.buffer,bytes.byteOffset,n*2),f=new Float32Array(n);
+      for(let i=0;i<n;i++)f[i]=dv.getInt16(i*2,true)/32768;
+      const b=actx.createBuffer(1,n,24000);b.getChannelData(0).set(f);const s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);
+      t=Math.max(t,actx.currentTime+0.03);s.start(t);t+=b.duration;end=t;srcs.push(s);s.onended=()=>{srcs=srcs.filter(x=>x!==s)}};
+    for(;;){const{done,value}=await rd.read();if(id!==speakId){rd.cancel();return}if(done)break;
+      const m=new Uint8Array(pend.length+value.length);m.set(pend);m.set(value,pend.length);
+      if(m.length>=9600){const ev=m.length&~1;play(m.subarray(0,ev));pend=m.slice(ev)}else pend=m}
+    play(pend.subarray(0,pend.length&~1));
+    setTimeout(()=>{if(id===speakId)el&&el.classList.remove('speaking')},Math.max(0,(end-actx.currentTime)*1000))}
+  catch(e){el&&el.classList.remove('speaking');toast('Không đọc được: '+e.message)}}
+
+// ---------- Micro: bam, noi, ngung noi la tu gui ----------
+let cap=null;
+async function micToggle(){if(cap){micStop(true);return}
+  unlockAudio();stopSpeak();
+  if(!window.isSecureContext||!navigator.mediaDevices){addErr('Micro cần mở app bằng địa chỉ https://...ts.net (Tailscale).');return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){addErr('Không mở được micro: '+e.message);return}
+  const ctx=new(window.AudioContext||window.webkitAudioContext)(),src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(2048,1,1);
+  cap={ctx,stream,proc,chunks:[],t0:Date.now(),noise:0,nN:0,speech:false,lastVoice:0};
+  proc.onaudioprocess=e=>{if(!cap)return;const x=e.inputBuffer.getChannelData(0);cap.chunks.push(new Float32Array(x));
+    let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const rms=Math.sqrt(s/x.length),now=Date.now();
+    if(now-cap.t0<300){cap.noise+=rms;cap.nN++;return}
+    const thr=Math.max(0.012,(cap.noise/Math.max(1,cap.nN))*3);
+    $('mic').style.setProperty('--lv',(1+Math.min(0.5,rms*6)).toFixed(2));
+    if(rms>thr){cap.speech=true;cap.lastVoice=now}
+    if(cap.speech&&now-cap.lastVoice>900)micStop(true);          // ngung noi ~0,9 s -> gui
+    else if(!cap.speech&&now-cap.t0>6000)micStop(false);        // 6 s khong nghe gi
+    else if(now-cap.t0>12000)micStop(true)};
+  src.connect(proc);proc.connect(ctx.destination);
+  $('mic').classList.add('rec');q.placeholder='Đang nghe... (chạm micro để dừng)'}
+function down(b,sr){if(sr===16000)return b;const r=sr/16000,n=Math.floor(b.length/r),o=new Float32Array(n);
+  for(let i=0;i<n;i++){const s=Math.floor(i*r),e=Math.min(b.length,Math.floor((i+1)*r));let sum=0;for(let k=s;k<e;k++)sum+=b[k];o[i]=sum/Math.max(1,e-s)}return o}
+function wav(f){const v=new DataView(new ArrayBuffer(44+f.length*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+f.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,f.length*2,true);
+  for(let i=0;i<f.length;i++){const s=Math.max(-1,Math.min(1,f[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([v],{type:'audio/wav'})}
+async function micStop(send){const c=cap;if(!c)return;cap=null;
+  c.proc.disconnect();c.stream.getTracks().forEach(t=>t.stop());const sr=c.ctx.sampleRate;c.ctx.close();
+  $('mic').classList.remove('rec');$('mic').style.removeProperty('--lv');q.placeholder='Nhắn cho trợ lý...';
+  if(!send||!c.speech){if(!c.speech)toast('Tui chưa nghe thấy gì');return}
+  let len=0;c.chunks.forEach(x=>len+=x.length);const all=new Float32Array(len);let o=0;c.chunks.forEach(x=>{all.set(x,o);o+=x.length});
+  const me=bubble('me','🎤 ...');const ty=typing();$('mic').classList.add('busy');
+  try{const d=await j('/api/voice',{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav(down(all,sr))});
+    ty.remove();$('mic').classList.remove('busy');
+    if(d.text){me.querySelector('.bubble').textContent=d.text;log.push(['me',d.text]);saveLog()}else me.remove();
+    addBot(d)}
+  catch(e){ty.remove();me.remove();$('mic').classList.remove('busy');addErr('Lỗi: '+e.message)}}
+
+// ---------- Cai dat ----------
+async function openSettings(){$('optTts').checked=prefs.tts;$('optMs').checked=prefs.ms;
+  try{const v=await j('/api/voices');$('optVoice').innerHTML=v.voices.map(x=>`<option value="${x.id}">${x.label.replace(' — Nữ','').replace('Phong cách ','')}</option>`).join('');
+    $('optVoice').value=prefs.voice||v.default}catch(e){$('optVoice').innerHTML='<option>(chưa sẵn sàng)</option>'}
+  $('sysInfo').textContent=`AI: ${sys.llm||'?'} · Giọng nói: ${sys.tts||'?'} · ESP32: ${sys.esp32||'mất kết nối'}`;
+  $('settings').showModal()}
+function closeSettings(){prefs.tts=$('optTts').checked;prefs.ms=$('optMs').checked;prefs.voice=$('optVoice').value||null;savePrefs();$('settings').close()}
+function testVoice(){prefs.voice=$('optVoice').value||null;unlockAudio();const was=prefs.tts;prefs.tts=true;
+  speak('Chào bạn, tui là trợ lý trong nhà nè. Bạn cần tui giúp gì không?',null);prefs.tts=was}
+async function clearChat(){log=[];saveLog();renderLog();try{await post('/api/reset',{})}catch(e){}$('settings').close()}
+
+// ---------- Remote hoc duoc (TV, quat, den...): ma luu tren PC, ESP32 phat ----------
+const KI={tv:'📺',fan:'🌀',light:'💡',audio:'🔊',box:'📡',ac:'❄️',other:'🎛️'};
+const DEF_NAME={tv:'Tivi',fan:'Quạt đứng',light:'Đèn',audio:'Loa',box:'Đầu thu',ac:'Điều hòa phòng ngủ',other:''};
+const KIND_HINT={ac:'Bấm 1 nút trên remote là tui tự nhận ra loại remote để điều khiển đầy đủ (Daikin, Panasonic, LG, Samsung, Gree, Midea... khoảng 60 loại). Cần tên riêng như “Điều hòa phòng ngủ”, vì nói “máy lạnh” trống là cái máy chính.',
+  fan:'Đặt tên như “quạt đứng”, “quạt trần” để trợ lý không lẫn với quạt của máy lạnh.'};
+const AC_HINT='Remote điều hòa gửi cả trạng thái mỗi lần bấm. Chỉnh remote thật tới đúng chế độ, nhiệt độ bạn muốn rồi mới bấm, và đặt tên theo đó (ví dụ “Lạnh 26 độ”).';
+const RICON='<svg class="icon" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><path d="M10 12h4M10 15h4M10 18h4"/></svg>';
+let R={devices:[],kinds:{},presets:{},learn_s:15},cur=null,editing=false,addKind='tv',learnStop=null,learnGen=0,lastLearn=null;
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function sayDev(d){const n=d.name;return n.length>1&&n[1]===n[1].toUpperCase()&&n[1]!==n[1].toLowerCase()?n:n.charAt(0).toLowerCase()+n.slice(1)}
+const dev=id=>R.devices.find(d=>d.id===id);
+const body=h=>{$('rmBody').innerHTML=h;$('rmBody').scrollTop=0};
+async function loadRemotes(){try{R=await j('/api/remotes')}catch(e){}drawDevs();drawSugg()}
+function devChip(d){const s=d.ac&&d.ac.state,on=s&&s.power;return`<button data-id="${d.id}" class="${on?'on':''}">${KI[d.kind]||'🎛️'} ${esc(d.name)}${on?` · ${s.temp}°`:''}</button>`}
+function drawDevs(){$('devs').innerHTML=R.devices.map(devChip).join('')+
+  `<button class="add" data-id="">${R.devices.length?'+ Remote':'+ Học remote TV, quạt, đèn...'}</button>`}
+$('devs').onclick=e=>{const b=e.target.closest('button');if(b)openRemotes(b.dataset.id||'new')};
+function openRemotes(id){editing=false;if(id==='new'||!R.devices.length)showAdd();else showDevice(id||cur||R.devices[0].id);
+  if(!$('rm').open)$('rm').showModal()}
+function closeRemotes(){stopLearn();$('rm').close()}
+$('rm').addEventListener('close',()=>{stopLearn();editing=false});
+function toggleEdit(){editing=!editing;showDevice(cur)}
+
+function showDevice(id){stopLearn();const d=dev(id);if(!d){if(R.devices.length)return showDevice(R.devices[0].id);return showAdd()}
+  cur=id;$('rmEdit').hidden=false;$('rmEdit').textContent=editing?'Xong':'Sửa';
+  let h=`<div class="tabs">${R.devices.map(x=>`<button class="${x.id===id?'sel':''}" data-dev="${x.id}">${KI[x.kind]||'🎛️'} ${esc(x.name)}</button>`).join('')}<button data-dev="new">+ Thêm</button></div>`;
+  if(editing)h+=`<div class="lbl">Tên thiết bị (gọi trợ lý bằng tên này)</div><div style="display:flex;gap:8px"><input class="inp" id="devRename" value="${esc(d.name)}" maxlength="40"><button class="btn" data-act="renamedev">Lưu</button></div>
+    <div class="hint">Bấm vào một nút để đổi tên, học lại hoặc xóa nút đó.</div>`;
+  if(d.ac){h+=`<div class="acx" id="acx"></div>`;
+    h+=editing?`<div class="acts"><button class="btn sec" data-act="forgetac">Bỏ nhận dạng, chỉ học nút</button></div><div class="acts"><button class="btn danger" data-act="deldev">Xóa thiết bị ${esc(d.name)}</button></div>`
+      :`<div class="hint">${esc(d.ac.proto)}${d.ac.model_name&&!/^-?\d+$/.test(d.ac.model_name)?' · '+esc(d.ac.model_name):''}. App chỉ biết trạng thái theo lệnh tui gửi; ai bấm remote thật thì app không biết.</div>
+        <div class="acts"><button class="btn sec" data-act="learnac">Nhận dạng lại</button></div>`;
+    body(h);acDraw(d);return}
+  if(d.kind==='ac'&&!editing&&R.ac_full)h+=`<div class="hint">Bấm <b>Nhận dạng</b> rồi bấm 1 nút trên remote: nếu tui biết loại remote này thì điều khiển được đầy đủ (bật tắt, nhiệt độ, chế độ, quạt, đảo gió).</div>`;
+  h+=`<div class="${editing?'edit':''}">${layout(d)}</div>`;
+  h+=editing?`<div class="acts"><button class="btn danger" data-act="deldev">Xóa thiết bị ${esc(d.name)}</button></div>`
+    :`<div class="acts">${d.kind==='ac'&&R.ac_full?'<button class="btn" data-act="learnac">Nhận dạng</button>':''}<button class="btn${d.kind==='ac'&&R.ac_full?' sec':''}" data-act="learn">+ Học nút</button></div>`;
+  body(h)}
+
+// ---------- Dieu hoa khac dieu khien day du (irtool tren PC tao lenh, ESP32 phat) ----------
+let acBusy=false,acAgain=null;
+function acDraw(d){const el=$('acx');if(!el||!d.ac)return;const s=d.ac.state;
+  el.innerHTML=`<div class="acrow"><button class="pwr ${s.power?'on':''}" data-acp="power" aria-label="Bật/tắt"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
+    <div class="acinfo"><b>${s.power?'Đang bật':'Đang tắt'}</b><div class="mut">${MV[s.mode]} · quạt ${FV[s.fan]}${s.swing?' · đảo gió':''}</div></div>
+    <div class="tempctl"><button class="round" data-acp="t-" aria-label="Giảm">−</button><span class="tv">${s.temp}°</span><button class="round" data-acp="t+" aria-label="Tăng">+</button></div></div>
+    <div class="lbl">Chế độ</div><div class="seg">${M.map(([k,v])=>`<button data-acm="${k}" class="${k===s.mode?'sel':''}">${v}</button>`).join('')}</div>
+    <div class="lbl">Quạt</div><div class="seg">${F.map(([k,v])=>`<button data-acf="${k}" class="${k===s.fan?'sel':''}">${v}</button>`).join('')}</div>
+    <button class="pill ${s.swing?'sel':''}" data-acp="swing">Đảo gió: ${s.swing?'bật':'tắt'}</button>
+    <button class="morebtn" id="acxTm" data-acp="timer">Hẹn giờ</button>`;drawTimers()}
+function acTap(t){const d=dev(cur);if(!d||!d.ac)return;const s=d.ac.state,ds=t.dataset,ch={};
+  if(ds.acp==='timer'){openTimer(d.id);return}
+  if(ds.acp==='power'){s.power=!s.power;ch.power=s.power}
+  else if(ds.acp==='t-'||ds.acp==='t+'){s.temp=Math.min(30,Math.max(16,s.temp+(ds.acp==='t+'?1:-1)))}
+  else if(ds.acp==='swing')s.swing=!s.swing;
+  else if(ds.acm)s.mode=ds.acm;else if(ds.acf)s.fan=ds.acf;
+  navigator.vibrate&&navigator.vibrate(12);acDraw(d);
+  acPush(d.id,{mode:s.mode,temp:s.temp,fan:s.fan,swing:s.swing,...ch})}
+async function acPush(id,body){if(acBusy){acAgain={id,body:{...(acAgain&&acAgain.id===id?acAgain.body:{}),...body}};return}
+  acBusy=true;try{const r=await post(`/api/remotes/${id}/ac`,body);const d=dev(id);
+    if(d&&d.ac&&!acAgain){d.ac.state=r.state;if(cur===id)acDraw(d)}
+    if(!r.sent)toast('Đang tắt nên tui chỉ lưu cài đặt',1500);else if(prefs.ms)toast(`Đã gửi (${r.ms} ms)`,1000);drawDevs()}
+  catch(e){toast(e.message,3500);await loadRemotes();const d=dev(id);if(d&&cur===id)acDraw(d)}
+  finally{acBusy=false;if(acAgain){const a=acAgain;acAgain=null;acPush(a.id,a.body)}}}
+
+async function doLearnAc(d){stopLearn();const g=++learnGen;let left=R.learn_s||15;
+  body(`<div class="wait"><div class="pulse">${RICON}</div>
+  <div class="big">Chĩa remote ${esc(d.name)} vào mạch ESP32 (mắt thu đen, cách 5–30 cm) rồi bấm <b>1 nút bất kỳ</b>, ví dụ nút tăng nhiệt độ</div>
+  <div class="mut" id="lcd" style="margin-top:10px">Còn ${left} giây</div>
+  <div class="acts"><button class="btn sec" data-act="cancelac">Hủy</button></div></div>`);
+  const tm=setInterval(()=>{left--;const e=$('lcd');if(e)e.textContent=left>0?`Còn ${left} giây`:'Đang kiểm tra...';if(left<=0)clearInterval(tm)},1000);
+  learnStop=()=>clearInterval(tm);
+  let r;try{r=await post(`/api/remotes/${d.id}/learn_ac`,{})}catch(e){r={ok:false,reason:'error',msg:e.message}}
+  clearInterval(tm);if(g!==learnGen)return;learnStop=null;
+  if(r.ok){await loadRemotes();const s=r.device.ac.state;
+    body(`<div class="wait"><div class="okmark">✓</div><div class="big">Tui nhận ra remote <b>${esc(r.info)}</b></div>
+    <div class="mut">Remote vừa gửi: ${s.power?`bật, ${MV[s.mode]} ${s.temp}°C, quạt ${FV[s.fan]}${s.swing?', đảo gió':''}`:'tắt'}</div>
+    <div class="hint" style="margin-top:12px">Giờ bạn điều khiển trong app, hoặc nói “bật ${esc(sayDev(d))}”, “${esc(sayDev(d))} 25 độ”. Lần đầu nên bấm thử xem điều hòa có kêu bíp không.</div>
+    <div class="acts"><button class="btn" data-act="back">Mở bảng điều khiển</button></div></div>`);return}
+  if(r.reason==='cancelled')return;
+  if(r.reason==='unsupported'){
+    body(`<div class="wait"><div class="okmark" style="color:var(--bad)">!</div><div class="big">Remote này dùng mã <b>${esc(r.proto)}</b>, tui chưa tự tạo lệnh cho loại này được.</div>
+    <div class="hint">Bạn vẫn dạy tui từng nút được: chỉnh remote thật tới trạng thái muốn (ví dụ lạnh 26 độ) rồi học thành 1 nút, làm vậy cho Bật, Tắt và vài mức nhiệt hay dùng.</div>
+    <div class="acts"><button class="btn sec" data-act="learnac">Thử lại</button><button class="btn" data-act="learn">Học từng nút</button></div></div>`);return}
+  const why={timeout:`Không bắt được tín hiệu nào trong ${R.learn_s||15} giây.`,noise:'Chỉ bắt được nhiễu, chưa phải tín hiệu remote.'}[r.reason]||('Lỗi: '+(r.msg||r.reason));
+  body(`<div class="wait"><div class="okmark" style="color:var(--bad)">!</div><div class="big">${esc(why)}</div>
+  <ul class="tips"><li>Chĩa thẳng đầu remote vào mắt thu (linh kiện 3 chân màu đen trên mạch), cách 5–30 cm.</li><li>Bấm dứt khoát một lần, không giữ nút.</li></ul>
+  <div class="acts"><button class="btn sec" data-act="back">Quay lại</button><button class="btn" data-act="learnac">Thử lại</button></div></div>`)}
+
+// Xep nut giong remote that: nguon, phim dieu huong, am luong / kenh, phim so, con lai.
+function layout(d){const bs=d.buttons;
+  if(!bs.length)return`<div class="empty">Chưa học nút nào.<br>Bấm <b>Học nút</b>, chĩa remote ${esc(d.name)} vào mạch ESP32 rồi bấm nút cần học.</div>`;
+  const by={},used=new Set();bs.forEach(b=>{if(b.key&&!by[b.key])by[b.key]=b});
+  const take=k=>by[k]&&!used.has(by[k].id)?by[k]:null;
+  const B=(b,cls='',label)=>{used.add(b.id);return`<button class="rb ${cls}" data-btn="${b.id}" title="${esc(b.name)}">${label||esc(b.name)}</button>`};
+  let h='';
+  const top=['power','on','off','mute','input'].map(take).filter(Boolean);
+  if(top.length)h+=`<div class="rgrid">${top.map(b=>B(b,b.key==='power'||b.key==='off'?'pw':'',b.key==='power'?'⏻ '+esc(b.name):'')).join('')}</div>`;
+  if(['up','down','left','right','ok'].some(k=>by[k])){const c=k=>{const b=take(k);return b?B(b,'',{up:'▲',down:'▼',left:'◀',right:'▶'}[k]):'<span></span>'};
+    h+=`<div class="dpad"><span></span>${c('up')}<span></span>${c('left')}${c('ok')}${c('right')}<span></span>${c('down')}<span></span></div>`}
+  const rk=(a,b,lbl,la,lb)=>{const x=take(a),y=take(b);return x||y?`<div class="col"><span class="mut">${lbl}</span>${x?B(x,'',la):''}${y?B(y,'',lb):''}</div>`:''};
+  const r=rk('vol_up','vol_down','Âm lượng','+','−')+rk('ch_up','ch_down','Kênh','▲','▼');
+  if(r)h+=`<div class="rock">${r}</div>`;
+  const dg=[1,2,3,4,5,6,7,8,9,null,0,null].map(n=>n===null?null:take('d'+n));
+  if(dg.some(Boolean))h+=`<div class="rgrid">${dg.map(b=>b?B(b):'<span></span>').join('')}</div>`;
+  const rest=bs.filter(b=>!used.has(b.id));
+  if(rest.length)h+=`<div class="rgrid">${rest.map(b=>B(b)).join('')}</div>`;
+  return h}
+
+async function pressBtn(id,el,force){const d=dev(cur),b=d&&d.buttons.find(x=>x.id===id);if(!b)return;
+  if(editing&&!force)return showBtnMenu(d,b);
+  el&&el.classList.add('flash');navigator.vibrate&&navigator.vibrate(12);
+  try{const r=await post(`/api/remotes/${d.id}/buttons/${b.id}/press`,{times:1});toast(r.msg+(prefs.ms?` (${r.ms} ms)`:''),1300)}
+  catch(e){toast(e.message,3500)}
+  finally{setTimeout(()=>el&&el.classList.remove('flash'),200)}}
+
+function showBtnMenu(d,b){$('rmEdit').hidden=true;
+  body(`<h4>Nút “${esc(b.name)}” · ${esc(d.name)}</h4><div class="hint">Mã: ${esc(b.info)}</div>
+  <div class="lbl">Tên nút</div><input class="inp" id="bName" value="${esc(b.name)}" maxlength="40">
+  <div class="acts"><button class="btn" data-act="savebtn" data-id="${b.id}">Lưu tên</button><button class="btn sec" data-act="relearn" data-id="${b.id}">Học lại</button></div>
+  <div class="acts"><button class="btn sec" data-act="back">Quay lại</button><button class="btn danger" data-act="delbtn" data-id="${b.id}">Xóa nút</button></div>`)}
+
+function showAdd(){stopLearn();$('rmEdit').hidden=true;const back=R.devices.length?'<button class="btn sec" data-act="back">Quay lại</button>':'';
+  body(`<h4>Thêm thiết bị</h4><div class="hint">Thiết bị nào dùng remote hồng ngoại (TV, quạt, đèn, loa, đầu thu, điều hòa khác...) đều học được. Mạch ESP32 phải nhìn thấy thiết bị đó thì mới bấm được.</div>
+  <div class="lbl">Loại</div><div class="chips">${Object.entries(R.kinds).map(([k,v])=>`<button data-kind="${k}" class="${k===addKind?'sel':''}">${KI[k]||''} ${esc(v)}</button>`).join('')}</div>
+  <div class="lbl">Tên gọi (nói với trợ lý bằng tên này)</div><input class="inp" id="devName" value="${esc(DEF_NAME[addKind]||'')}" maxlength="40" placeholder="Ví dụ: Tivi">
+  <div class="hint" id="kindHint">${esc(KIND_HINT[addKind]||'')}</div>
+  <div class="acts">${back}<button class="btn" data-act="adddev" id="addBtn">${addKind==='ac'&&R.ac_full?'Thêm và nhận dạng':'Thêm và học nút'}</button></div>`)}
+function pickKind(k){const inp=$('devName'),old=DEF_NAME[addKind]||'';addKind=k;
+  document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('sel',b.dataset.kind===k));
+  if(!inp.value.trim()||inp.value===old)inp.value=DEF_NAME[k]||'';$('kindHint').textContent=KIND_HINT[k]||'';
+  $('addBtn').textContent=k==='ac'&&R.ac_full?'Thêm và nhận dạng':'Thêm và học nút'}
+
+function showLearn(d){stopLearn();$('rmEdit').hidden=true;
+  const done=new Set(d.buttons.map(b=>b.key).filter(Boolean)),pre=R.presets[d.kind]||[];
+  body(`<h4>Học nút cho ${esc(d.name)}</h4>
+  <div class="hint">${d.kind==='ac'?esc(AC_HINT):'Chọn nút cần học (✓ là đã học, bấm lại để học lại), hoặc tự đặt tên nút ở dưới.'}</div>
+  <div class="chips">${pre.map(p=>`<button data-preset="${p.key}" class="${done.has(p.key)?'done':''}">${done.has(p.key)?'✓ ':''}${esc(p.name)}</button>`).join('')}</div>
+  <div class="lbl">Nút khác</div><div style="display:flex;gap:8px"><input class="inp" id="btnName" placeholder="${d.kind==='ac'?'Ví dụ: Lạnh 26 độ':'Ví dụ: Netflix, YouTube'}" maxlength="40"><button class="btn" data-act="learncustom">Học</button></div>
+  <div class="acts"><button class="btn sec" data-act="back">Xong</button></div>`)}
+
+async function doLearn(d,name,key){stopLearn();const g=++learnGen;let left=R.learn_s||15;lastLearn={name,key};
+  body(`<div class="wait"><div class="pulse">${RICON}</div>
+  <div class="big">Chĩa remote ${esc(d.name)} vào mạch ESP32 (mắt thu đen, cách 5–30 cm) rồi bấm nút <b>“${esc(name)}”</b> một lần</div>
+  <div class="mut" id="lcd" style="margin-top:10px">Còn ${left} giây</div>
+  <div class="acts"><button class="btn sec" data-act="cancellearn">Hủy</button></div></div>`);
+  const tm=setInterval(()=>{left--;const e=$('lcd');if(e)e.textContent=left>0?`Còn ${left} giây`:'Đang kiểm tra...';if(left<=0)clearInterval(tm)},1000);
+  learnStop=()=>clearInterval(tm);
+  let r;try{r=await post(`/api/remotes/${d.id}/learn`,{name,key:key||null})}catch(e){r={ok:false,reason:'error',msg:e.message}}
+  clearInterval(tm);if(g!==learnGen)return;learnStop=null;
+  if(r.ok){await loadRemotes();const b=r.button;
+    body(`<div class="wait"><div class="okmark">✓</div><div class="big">Đã học nút <b>“${esc(name)}”</b></div>
+    <div class="mut">${esc(r.info)}${r.overflow?' · tín hiệu dài, có thể bị thiếu':''}</div>
+    <div class="acts"><button class="btn sec" data-act="testbtn" data-id="${b.id}">Bấm thử</button><button class="btn" data-act="learnmore">Học nút khác</button></div>
+    <div class="acts"><button class="btn sec" data-act="back">Xong</button></div></div>`);return}
+  if(r.reason==='cancelled')return;
+  const why={timeout:`Không bắt được tín hiệu nào trong ${R.learn_s||15} giây.`,noise:'Chỉ bắt được nhiễu, chưa phải tín hiệu remote.'}[r.reason]||('Lỗi: '+(r.msg||r.reason));
+  body(`<div class="wait"><div class="okmark" style="color:var(--bad)">!</div><div class="big">${esc(why)}</div>
+  <ul class="tips"><li>Chĩa thẳng đầu remote vào mắt thu (linh kiện 3 chân màu đen trên mạch), cách 5–30 cm.</li><li>Bấm dứt khoát một lần, không giữ nút.</li><li>Remote yếu pin thì thay pin rồi thử lại.</li></ul>
+  <div class="acts"><button class="btn sec" data-act="learnmore">Quay lại</button><button class="btn" data-act="retry">Thử lại</button></div></div>`)}
+function stopLearn(){if(learnStop){learnStop();learnStop=null;learnGen++;post('/api/learn/cancel',{}).catch(()=>{})}}
+
+$('rmBody').onclick=async e=>{const t=e.target.closest('button');if(!t)return;const d=dev(cur),ds=t.dataset;
+  if(ds.dev){editing=false;return ds.dev==='new'?showAdd():showDevice(ds.dev)}
+  if(ds.btn)return pressBtn(ds.btn,t);
+  if(ds.acp||ds.acm||ds.acf)return acTap(t);
+  if(ds.kind)return pickKind(ds.kind);
+  if(ds.preset){const p=(R.presets[d.kind]||[]).find(x=>x.key===ds.preset);return doLearn(d,p.name,p.key)}
+  const b=d&&ds.id?d.buttons.find(x=>x.id===ds.id):null;
+  try{switch(ds.act){
+    case 'learn':case 'learnmore':return showLearn(d);
+    case 'learncustom':{const n=$('btnName').value.trim();if(!n)return toast('Nhập tên nút trước');return doLearn(d,n,null)}
+    case 'cancellearn':stopLearn();return showLearn(d);
+    case 'learnac':return doLearnAc(d);
+    case 'cancelac':stopLearn();return showDevice(d.id);
+    case 'forgetac':if(!confirm(`Bỏ nhận dạng ${d.name}? Sau đó chỉ bấm được các nút đã học.`))return;
+      await j(`/api/remotes/${d.id}/ac`,{method:'DELETE'});await loadRemotes();editing=false;return showDevice(d.id);
+    case 'retry':return doLearn(d,lastLearn.name,lastLearn.key);
+    case 'testbtn':return pressBtn(ds.id,t,true);
+    case 'back':return d?showDevice(d.id):closeRemotes();
+    case 'adddev':{const name=$('devName').value.trim();if(!name)return toast('Nhập tên thiết bị');
+      const nd=await post('/api/remotes',{name,kind:addKind});await loadRemotes();cur=nd.id;
+      return addKind==='ac'&&R.ac_full?doLearnAc(dev(nd.id)):showLearn(dev(nd.id))}
+    case 'renamedev':{await j(`/api/remotes/${d.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('devRename').value})});
+      await loadRemotes();toast('Đã đổi tên');return showDevice(d.id)}
+    case 'deldev':if(!confirm(`Xóa ${d.name} và ${d.buttons.length} nút đã học?`))return;
+      await j(`/api/remotes/${d.id}`,{method:'DELETE'});await loadRemotes();editing=false;cur=null;return R.devices.length?showDevice(R.devices[0].id):showAdd();
+    case 'savebtn':await j(`/api/remotes/${d.id}/buttons/${b.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('bName').value})});
+      await loadRemotes();toast('Đã đổi tên nút');return showDevice(d.id);
+    case 'relearn':return doLearn(d,b.name,b.key);
+    case 'delbtn':if(!confirm(`Xóa nút “${b.name}”?`))return;
+      await j(`/api/remotes/${d.id}/buttons/${b.id}`,{method:'DELETE'});await loadRemotes();return showDevice(d.id);
+  }}catch(err){toast(err.message,3500)}};
+drawSugg();loadRemotes();
+</script></body></html>

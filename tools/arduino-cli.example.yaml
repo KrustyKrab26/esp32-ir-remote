@@ -1,0 +1,8 @@
+# Chep thanh arduino-cli.yaml roi doi D:/duong-dan thanh thu muc chua repo nay.
+board_manager:
+  additional_urls:
+    - https://espressif.github.io/arduino-esp32/package_esp32_index.json
+directories:
+  data: D:/duong-dan/tools/arduino15
+  downloads: D:/duong-dan/tools/arduino15/staging
+  user: D:/duong-dan/tools/sketchbook
