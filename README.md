@@ -50,3 +50,8 @@ arduino-cli upload --config-file tools\arduino-cli.yaml --fqbn esp32:esp32:esp32
 4. Chạy `server\start.ps1`, mở `http://127.0.0.1:8765`.
 
 Server không có đăng nhập và chỉ nghe ở `127.0.0.1`. Dùng từ xa thì đi qua Tailscale, đừng mở cổng ra Internet.
+
+## Giấy phép
+
+Mã nguồn trong repo này theo [giấy phép MIT](LICENSE). Thư viện và model tải về riêng (IRremoteESP8266, NimBLE-Arduino, DHT sensor
+library, llama.cpp, LFM3, ChunkFormer, VieNeu-TTS...) có giấy phép riêng của từng dự án.
