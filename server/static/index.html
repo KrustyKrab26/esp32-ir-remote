@@ -195,6 +195,7 @@ const FV={auto:'tự động',low:'thấp',normal:'vừa',high:'cao'};
 const SUGG=['Bật máy lạnh','Tắt máy lạnh','30 phút nữa tắt máy lạnh','Giảm 1 độ','Tăng 1 độ','Phòng bao nhiêu độ?','Độ ẩm bao nhiêu?','Máy lạnh đang bật không?'];
 const SV='<svg class="icon" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const prefs=Object.assign({tts:true,ms:false,voice:null},JSON.parse(localStorage.getItem('prefs')||'{}'));
+if(prefs.voice&&/^\(|sẵn sàng/.test(prefs.voice))prefs.voice=null;   // ban cu luu nham chu "(chưa sẵn sàng)" lam ten giong
 const savePrefs=()=>localStorage.setItem('prefs',JSON.stringify(prefs));
 let S=null,busy=false,again=false,pact='',gen=0,sys={};
 
@@ -365,11 +366,11 @@ async function micStop(send){const c=cap;if(!c)return;cap=null;
 // ---------- Cai dat ----------
 async function openSettings(){$('optTts').checked=prefs.tts;$('optMs').checked=prefs.ms;
   try{const v=await j('/api/voices');$('optVoice').innerHTML=v.voices.map(x=>`<option value="${x.id}">${x.label.replace(' — Nữ','').replace('Phong cách ','')}</option>`).join('');
-    $('optVoice').value=prefs.voice||v.default}catch(e){$('optVoice').innerHTML='<option>(chưa sẵn sàng)</option>'}
+    $('optVoice').value=prefs.voice||v.default}catch(e){$('optVoice').innerHTML='<option value="">(chưa sẵn sàng)</option>'}
   $('sysInfo').textContent=`AI: ${sys.llm||'?'} · Giọng nói: ${sys.tts||'?'} · ESP32: ${sys.esp32||'mất kết nối'}`;
   $('settings').showModal()}
-function closeSettings(){prefs.tts=$('optTts').checked;prefs.ms=$('optMs').checked;prefs.voice=$('optVoice').value||null;savePrefs();$('settings').close()}
-function testVoice(){prefs.voice=$('optVoice').value||null;unlockAudio();const was=prefs.tts;prefs.tts=true;
+function closeSettings(){prefs.tts=$('optTts').checked;prefs.ms=$('optMs').checked;prefs.voice=$('optVoice').value||prefs.voice||null;savePrefs();$('settings').close()}
+function testVoice(){prefs.voice=$('optVoice').value||prefs.voice||null;unlockAudio();const was=prefs.tts;prefs.tts=true;
   speak('Chào bạn, tui là trợ lý trong nhà nè. Bạn cần tui giúp gì không?',null);prefs.tts=was}
 async function clearChat(){log=[];saveLog();renderLog();try{await post('/api/reset',{})}catch(e){}$('settings').close()}
 

@@ -283,7 +283,11 @@ async def speak(req: TtsReq):
     log.info("[tts] %r (giong %s)", req.text[:50], req.voice or "mac dinh")
     if not tts.ready:
         raise HTTPException(503, "Giọng nói chưa sẵn sàng: " + (tts.error or "đang khởi động"))
-    gen = tts.stream(req.text, req.voice or CFG.get("tts_voice"))
+    voice = req.voice or CFG.get("tts_voice")
+    if voice and tts.voices and voice not in {v.get("id") for v in tts.voices}:
+        log.warning("[tts] giong la %r: dung giong mac dinh", voice)   # app luu nham (21/12: "(chưa sẵn sàng)")
+        voice = None
+    gen = tts.stream(req.text, voice)
     try:
         first = await gen.__anext__()          # bao loi som (sai giong...) truoc khi gui header 200
     except StopAsyncIteration:
