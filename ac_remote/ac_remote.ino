@@ -45,6 +45,8 @@
 #include <NimBLEDevice.h>
 #include <mbedtls/md.h>
 #include <esp_coexist.h>
+#include <esp_timer.h>
+#include <esp_system.h>
 
 const uint16_t kRecvPin  = 4;    // OUT cua module thu
 const uint16_t kIrLedPin = 13;   // vao R2 -> chan B cua S8050
@@ -614,6 +616,83 @@ void handleTimers() {
   sendJson(200, j + "]}");
 }
 
+// ---------------- Cho canh: loop treo thi tu khoi dong lai, giu hen gio ----------------
+// 21/12: ESP32 treo han (khong tra loi USB, khong quang ba Bluetooth) tu khi o xa WiFi nha. Bo dem rieng
+// (esp_timer, chay o task khac) thay loop dung qua kLoopHangMs thi chep hen gio vao vung RAM khong bi xoa
+// khi khoi dong mem (.noinit) roi esp_restart(). Mat dien that thi van mat hen gio (PC se gui lai).
+const uint32_t kLoopHangMs = 15000;
+const uint32_t kKeepMagic = 0x49524b54;
+const uint16_t kKeepRawMax = 4096;
+struct KeepSlot { char id[12]; uint32_t leftMs; uint8_t act; uint16_t len, khz, rawAt; };
+struct KeepBlock {
+  uint32_t magic, bootId, resets, hangAtS; uint8_t firedPos;
+  KeepSlot slot[kTimerSlots]; char fired[kTimerSlots][12]; uint16_t raw[kKeepRawMax];
+};
+__NOINIT_ATTR KeepBlock keep;
+volatile uint32_t loopBeatMs = 0;
+uint32_t wdtResets = 0;        // so lan cho canh da phai khoi dong lai (tu luc cam dien)
+const char *resetWhy = "";
+
+void keepTimers() {
+  uint32_t now = millis(); uint16_t rawUsed = 0;
+  keep.bootId = bootId; keep.firedPos = firedPos; keep.hangAtS = now / 1000;
+  memcpy(keep.fired, firedId, sizeof(keep.fired));
+  for (int i = 0; i < kTimerSlots; i++) {
+    KeepSlot &k = keep.slot[i]; TimerSlot &t = timers[i];
+    memset(&k, 0, sizeof(k));
+    if (!t.id[0]) continue;
+    if (t.raw && rawUsed + t.len > kKeepRawMax) continue;            // het cho: bo, PC gui lai
+    uint32_t gone = now - t.startMs;
+    memcpy(k.id, t.id, sizeof(k.id));
+    k.leftMs = gone >= t.durMs ? 0 : t.durMs - gone;
+    k.act = t.act; k.khz = t.khz; k.len = t.raw ? t.len : 0; k.rawAt = rawUsed;
+    if (t.raw) { memcpy(&keep.raw[rawUsed], t.raw, t.len * 2); rawUsed += t.len; }
+  }
+  keep.magic = kKeepMagic;
+}
+
+void watchdogTick(void *) {
+  if (millis() - loopBeatMs < kLoopHangMs) return;
+  keepTimers();
+  keep.resets = wdtResets + 1;
+  esp_restart();
+}
+
+// Goi dau setup: lay lai hen gio neu vua khoi dong mem do cho canh.
+void restoreTimers() {
+  esp_reset_reason_t why = esp_reset_reason();
+  bool soft = why == ESP_RST_SW || why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT;
+  resetWhy = why == ESP_RST_SW ? "cho canh" : why == ESP_RST_PANIC ? "loi phan mem" :
+             why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT ? "watchdog he thong" :
+             why == ESP_RST_BROWNOUT ? "sut ap nguon" : "";
+  if (!soft || keep.magic != kKeepMagic) { keep.magic = 0; return; }
+  keep.magic = 0;                                                    // chi dung mot lan
+  if (why != ESP_RST_SW) return;                                     // lo crash: khong co ban chep moi
+  wdtResets = keep.resets;
+  bootId = keep.bootId; firedPos = keep.firedPos % kTimerSlots;
+  memcpy(firedId, keep.fired, sizeof(firedId));
+  int n = 0;
+  for (int i = 0; i < kTimerSlots; i++) {
+    KeepSlot &k = keep.slot[i];
+    if (!k.id[0] || k.len > kKeepRawMax || k.rawAt + k.len > kKeepRawMax) continue;
+    TimerSlot &t = timers[i];
+    memcpy(t.id, k.id, sizeof(t.id)); t.id[sizeof(t.id) - 1] = 0;
+    t.startMs = millis(); t.durMs = k.leftMs; t.act = k.act; t.khz = k.khz ? k.khz : 38;
+    if (k.len) { t.raw = new uint16_t[k.len]; memcpy(t.raw, &keep.raw[k.rawAt], k.len * 2); t.len = k.len; }
+    n++;
+  }
+  Serial.printf("[cho canh] Vua tu khoi dong lai vi loop treo (lan %u, sau %u s chay), giu %d hen gio\n",
+                wdtResets, keep.hangAtS, n);
+}
+
+void watchdogBegin() {
+  loopBeatMs = millis();
+  esp_timer_create_args_t a = {};
+  a.callback = watchdogTick; a.name = "loopdog";
+  esp_timer_handle_t h;
+  if (esp_timer_create(&a, &h) == ESP_OK) esp_timer_start_periodic(h, 1000000);
+}
+
 void serviceTimers() {
   if (txLeft) return;                          // dang phat lenh khac: cho phat xong
   for (int i = 0; i < kTimerSlots; i++) {
@@ -690,7 +769,8 @@ void handleInfo() {
   String json = String("{\"hostname\":\"") + kHostname + ".local\",\"ap_ip\":\"" + WiFi.softAPIP().toString() +
                 "\",\"sta\":{\"ssid\":\"" + jsonEsc(staSsid) + "\",\"state\":\"" + st[staState] + "\",\"ip\":\"" +
                 (staState == STA_UP ? WiFi.localIP().toString() : String("")) + "\",\"rssi\":" +
-                (staState == STA_UP ? WiFi.RSSI() : 0) + "}}";
+                (staState == STA_UP ? WiFi.RSSI() : 0) + "},\"uptime\":" + millis() / 1000 +
+                ",\"hang_resets\":" + wdtResets + ",\"reset\":\"" + resetWhy + "\"}";
   sendJson(200, json);
 }
 
@@ -934,6 +1014,7 @@ void setup() {
   server.on("/wifi", HTTP_POST, handleWifiSave);
   server.begin();
   bootId = esp_random() >> 1;
+  restoreTimers();               // sau bootId: khoi dong mem do cho canh thi giu boot id cu va hen gio
   bleBegin();
   esp_coex_preference_set(ESP_COEX_PREFER_WIFI);
   if (MDNS.begin(kHostname)) MDNS.addService("http", "tcp", 80);
@@ -947,9 +1028,11 @@ void setup() {
   else Serial.println(F("[wifi] Chua cai WiFi nha: vao http://192.168.4.1/wifi de nhap"));
   Serial.println(F("Lenh: p=trang thai, o=bat, x=tat, +/-=nhiet do, t=DHT11"));
   printState("[luu]");
+  watchdogBegin();
 }
 
 void loop() {
+  loopBeatMs = millis();
   server.handleClient();
   serviceBle();
   serviceTx();   // ngay sau web de lenh vua nhan duoc phat lien
@@ -986,6 +1069,7 @@ void loop() {
     char c = Serial.read();
     switch (c) {
       case 'p': case 'P': printState("[trang thai]"); break;
+      case 'H': Serial.println(F("[thu] treo loop de thu cho canh")); for (;;) delay(100); break;
       case 't': case 'T': printDht(); break;
       case 'q': case 'Q': txQualityTest(); break;
       case 'o': case 'O': ac.power = 1; sendAc(ACT_ON); markDirty(); break;

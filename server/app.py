@@ -266,9 +266,21 @@ class TtsReq(BaseModel):
     voice: str | None = None
 
 
+@app.post("/api/clientlog")
+async def client_log(request: Request):
+    """App bao ve vi sao khong doc to duoc (loi chi xay ra tren trinh duyet, server khong thay)."""
+    try:
+        d = json.loads((await request.body())[:2000])
+        log.warning("[app] khong doc to: %s | %s", str(d.get("why"))[:200], str(d.get("ua"))[:120])
+    except ValueError:
+        pass
+    return {"ok": True}
+
+
 @app.post("/api/tts")
 async def speak(req: TtsReq):
     """Doc cau tra loi: tra ve PCM 16-bit mono 24 kHz, phat dan de nghe duoc tieng dau sau ~0,3 s."""
+    log.info("[tts] %r (giong %s)", req.text[:50], req.voice or "mac dinh")
     if not tts.ready:
         raise HTTPException(503, "Giọng nói chưa sẵn sàng: " + (tts.error or "đang khởi động"))
     gen = tts.stream(req.text, req.voice or CFG.get("tts_voice"))

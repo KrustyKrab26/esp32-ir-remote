@@ -303,7 +303,13 @@ async function ask(text){unlockAudio();stopSpeak();addMe(text);const ty=typing()
 let actx=null,speakId=0,srcs=[];
 function unlockAudio(){try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 function stopSpeak(){speakId++;for(const s of srcs){try{s.stop()}catch(e){}}srcs=[];document.querySelectorAll('.speaking').forEach(e=>e.classList.remove('speaking'))}
-async function speak(text,el){if(!prefs.tts||!text||!actx)return;stopSpeak();const id=speakId;el&&el.classList.add('speaking');
+function clientLog(why){try{navigator.sendBeacon('/api/clientlog',new Blob([JSON.stringify({why,ua:navigator.userAgent})],{type:'application/json'}))}catch(e){}}
+async function speak(text,el){if(!text)return;
+  if(!prefs.tts){clientLog('doc to dang tat trong Cai dat');return}
+  if(!actx)unlockAudio();
+  if(!actx){clientLog('trinh duyet khong tao duoc AudioContext');toast('Trình duyệt chặn phát âm thanh');return}
+  if(actx.state!=='running'){try{await actx.resume()}catch(e){}if(actx.state!=='running')clientLog('AudioContext '+actx.state)}
+  stopSpeak();const id=speakId;el&&el.classList.add('speaking');
   try{const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice:prefs.voice})});
     if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
     const rd=r.body.getReader();let t=actx.currentTime+0.05,end=t,pend=new Uint8Array(0);
@@ -316,7 +322,7 @@ async function speak(text,el){if(!prefs.tts||!text||!actx)return;stopSpeak();con
       if(m.length>=9600){const ev=m.length&~1;play(m.subarray(0,ev));pend=m.slice(ev)}else pend=m}
     play(pend.subarray(0,pend.length&~1));
     setTimeout(()=>{if(id===speakId)el&&el.classList.remove('speaking')},Math.max(0,(end-actx.currentTime)*1000))}
-  catch(e){el&&el.classList.remove('speaking');toast('Không đọc được: '+e.message)}}
+  catch(e){el&&el.classList.remove('speaking');clientLog('loi: '+e.message);toast('Không đọc được: '+e.message)}}
 
 // ---------- Micro: bam, noi, ngung noi la tu gui ----------
 let cap=null;
