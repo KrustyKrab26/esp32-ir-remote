@@ -145,7 +145,7 @@ async def status():
         await timers.sync(max_age=300 if timers.device == "old" else 15)
     except Esp32Error as e:
         out["esp32_error"] = str(e)
-    out.update(timers=timers.public(), timer_device=timers.device)
+    out.update(timers=timers.public(), timer_device=timers.device, active=_active_public())
     return out
 
 
@@ -205,8 +205,43 @@ async def set_ac(req: AcReq):
     except Esp32Error as e:
         raise HTTPException(502, str(e))
     log.info("[app] %s -> %s", req.model_dump(exclude_none=True), res.get("msg"))
-    agent.note_ac("main")
     return res
+
+
+# ---------------- Dieu hoa mac dinh (o tren cung trang web; tro ly nghe "tắt điều hòa" la may nay) ----------------
+SETTINGS = HERE / ("tests/settings_test.json" if _url or _rfile else "data/settings.json")
+
+
+def _load_settings() -> dict:
+    try:
+        return json.loads(SETTINGS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+agent.active_ac = _load_settings().get("active_ac") or MAIN
+
+
+def _active_public() -> dict:
+    d = agent.active_device()
+    if not d:
+        return {"id": MAIN, "name": "Máy lạnh"}
+    return {"id": d["id"], "name": d["name"], "state": d.get("state")}
+
+
+class ActiveReq(BaseModel):
+    id: str
+
+
+@app.post("/api/active_ac")
+async def set_active_ac(req: ActiveReq):
+    if req.id != MAIN and not (remotes.get(req.id) or {}).get("ac"):
+        raise HTTPException(404, "Không thấy điều hòa này")
+    agent.active_ac = req.id
+    SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    SETTINGS.write_text(json.dumps({**_load_settings(), "active_ac": req.id}, ensure_ascii=False), encoding="utf-8")
+    log.info("[app] dieu hoa mac dinh: %s", _active_public()["name"])
+    return _active_public()
 
 
 class ChatReq(BaseModel):
@@ -486,7 +521,6 @@ async def remotes_set_ac(dev_id: str, req: AcReqOther):
     if not res.get("ok"):
         raise HTTPException(400, res.get("error") or "Không làm được")
     ms = round((time.perf_counter() - t) * 1000)
-    agent.note_ac(d["id"])
     log.info("[remote] %r -> %s%s (%d ms)", d["name"], res["state"], "" if res.get("sent") else " (chi luu)", ms)
     return {"ok": True, "state": res["state"], "sent": bool(res.get("sent")), "note": res.get("note", ""), "ms": ms}
 

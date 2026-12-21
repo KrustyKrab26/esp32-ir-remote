@@ -79,10 +79,16 @@ CASES = [
     ("phòng khách lạnh quá", lambda s: not s["power"], None, (PK, lambda o: o["temp"] > 26)),
     ("điều hòa phòng khách có đang bật không", lambda s: not s["power"]),
     ("tắt điều hòa phòng khách", lambda s: not s["power"], None, (PK, lambda o: not o["power"])),
-    # 21/12: "điều hòa" chung chung ngay sau khi dung dieu hoa phong khach -> dieu hoa phong khach
-    ("bật điều hòa phòng khách", lambda s: not s["power"], None, (PK, lambda o: o["power"])),
+    # 21/12: chon "Điều hòa phòng khách" lam mac dinh tren web -> "điều hòa"/"máy lạnh"/"nóng quá" la may do
+    ("@" + PK,),
+    ("bật điều hòa cho tao", lambda s: not s["power"], None, (PK, lambda o: o["power"])),
+    ("nóng quá", lambda s: not s["power"], None, (PK, lambda o: o["temp"] < 26 or o["fan"] == "high")),
+    ("máy lạnh có đang bật không", lambda s: not s["power"]),
     ("tắt điều hòa cho tao", lambda s: not s["power"], None, (PK, lambda o: not o["power"])),
     ("đặt điều hòa cho tao", lambda s: not s["power"]),          # ASR nghe nham "tắt": hoi lai, khong lam gi
+    ("bật máy lạnh ở nhà", lambda s: s["power"]),
+    ("tắt máy lạnh ở nhà", lambda s: not s["power"]),
+    ("@main",),
     ("bật máy lạnh", lambda s: s["power"]),
     ("bật máy lạnh", lambda s: s["power"]),                     # dang bat san: nhac cach tat
     # Hen gio: khong duoc bat/tat ngay. {may: [(hanh dong, so phut nua)]} la TAT CA hen gio con lai sau cau do
@@ -113,7 +119,14 @@ with httpx.Client(timeout=60) as c:
     except Exception:
         has_remotes = False
     print("Co thiet bi hoc remote:", has_remotes)
-    for text, check, *more in CASES:
+    for text, *rest in CASES:
+        if text.startswith("@"):                        # doi dieu hoa mac dinh nhu bam tren web
+            name = text[1:]
+            ids = {x["name"]: x["id"] for x in c.get(BASE + "/api/remotes").json()["devices"]}
+            if has_remotes:
+                print("   -> mac dinh:", c.post(BASE + "/api/active_ac", json={"id": ids.get(name, name)}).json())
+            continue
+        check, *more = rest
         want = tuple(more[0]) if more and more[0] and has_remotes else None
         other = more[1] if len(more) > 1 and has_remotes else None
         r = c.post(BASE + "/api/chat", json={"text": text})
@@ -147,4 +160,4 @@ with httpx.Client(timeout=60) as c:
             print("   trang thai:", st)
         print(f"{'OK ' if good else 'SAI'} | {text}\n      tool: {acts or '-'}\n      đáp : {d.get('reply')}\n"
               f"      ms  : {d.get('timings')}")
-print(f"\nDung {ok}/{len(CASES)}")
+print(f"\nDung {ok}/{sum(not x[0].startswith('@') for x in CASES)}")

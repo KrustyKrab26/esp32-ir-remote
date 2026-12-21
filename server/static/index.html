@@ -22,6 +22,7 @@ header h1{font-size:20px;margin:0;flex:1;display:flex;align-items:center;gap:8px
 .iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
 .card{background:var(--card);border-radius:18px;margin:6px 12px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .acrow{display:flex;align-items:center;gap:12px}
+#acPick{margin-bottom:12px}#acPick button{padding:7px 10px;font-size:13px}
 .pwr{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc2);color:var(--mut);display:grid;place-items:center;flex:none;transition:.2s}
 .pwr.on{background:var(--ok);color:#fff;box-shadow:0 0 0 4px rgba(22,163,74,.18)}
 .pwr .icon{width:26px;height:26px}
@@ -134,12 +135,13 @@ dialog.sheet[open]{display:flex;flex-direction:column}
 </header>
 
 <section class="card" id="ac">
+  <div class="seg" id="acPick" hidden></div>
   <div class="acrow">
     <button id="pwr" class="pwr" onclick="togglePower()" aria-label="Bật/tắt máy lạnh"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
-    <div class="acinfo"><b>Máy lạnh</b><div class="mut" id="acSub">Đang tải...</div></div>
+    <div class="acinfo"><b id="acName">Máy lạnh</b><div class="mut" id="acSub">Đang tải...</div></div>
     <div class="tempctl"><button class="round" onclick="tt(-1)" aria-label="Giảm">−</button><span id="tv">--</span><button class="round" onclick="tt(1)" aria-label="Tăng">+</button></div>
   </div>
-  <div class="two"><button class="morebtn" id="moreBtn" onclick="toggleMore()">Chế độ, quạt ▾</button><button class="morebtn" id="tmBtn" onclick="openTimer('main')">Hẹn giờ</button></div>
+  <div class="two"><button class="morebtn" id="moreBtn" onclick="toggleMore()">Chế độ, quạt ▾</button><button class="morebtn" id="tmBtn" onclick="openTimer(actv)">Hẹn giờ</button></div>
   <div id="moreBox" hidden>
     <div class="lbl">Chế độ</div><div class="seg" id="modes"></div>
     <div class="lbl">Quạt</div><div class="seg" id="fans"></div>
@@ -206,30 +208,48 @@ const post=(url,body)=>j(url,{method:'POST',headers:{'Content-Type':'application
 
 // ---------- The may lanh (bam la gui, khong can AI) ----------
 function seg(id,arr,fn){$(id).innerHTML=arr.map(a=>`<button data-k="${a[0]}">${a[1]}</button>`).join('');
-  $(id).onclick=e=>{const b=e.target.closest('button');if(b&&S)fn(b.dataset.k)}}
-seg('modes',M,k=>{S.mode=k;change()});seg('fans',F,k=>{S.fan=k;change()});
-function draw(){if(!S)return;$('tv').textContent=S.temp+'°';$('pwr').classList.toggle('on',!!S.power);
-  $('acSub').textContent=S.power?`Đang bật · ${MV[S.mode]} · quạt ${FV[S.fan]}${S.swing?' · đảo gió':''}`:'Đang tắt';
-  for(const b of $('modes').children)b.classList.toggle('sel',b.dataset.k===S.mode);
-  for(const b of $('fans').children)b.classList.toggle('sel',b.dataset.k===S.fan);
-  $('sw').classList.toggle('sel',!!S.swing);$('sw').textContent=S.swing?'Đảo gió: bật':'Đảo gió: tắt'}
+  $(id).onclick=e=>{const b=e.target.closest('button');if(b&&st())fn(b.dataset.k)}}
+// actv: dieu hoa dang hien o the tren cung ('main' = may lanh gan voi ESP32, hoac id dieu hoa da hoc).
+// Chon o day thi tro ly cung hieu "tắt điều hòa" la may nay (luu tren server, may nao mo app cung thay).
+let actv='main',pickGen=0;
+function actDev(){return actv==='main'?null:dev(actv)}
+function st(){if(actv==='main')return S;const d=actDev();return d&&d.ac?d.ac.state:null}
+seg('modes',M,k=>{st().mode=k;change()});seg('fans',F,k=>{st().fan=k;change()});
+function drawPick(){const acs=(R.devices||[]).filter(d=>d.ac),el=$('acPick');el.hidden=!acs.length;if(!acs.length)return;
+  el.innerHTML=[{id:'main',name:'Máy lạnh'},...acs].map(d=>`<button data-pick="${d.id}" class="${d.id===actv?'sel':''}">${esc(d.name)}</button>`).join('')}
+$('acPick').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b||b.dataset.pick===actv)return;
+  actv=b.dataset.pick;pickGen++;drawPick();draw();drawTimers();
+  post('/api/active_ac',{id:actv}).then(d=>toast('Mặc định: '+d.name+' (trợ lý cũng hiểu “điều hòa” là máy này)',2600)).catch(e=>toast(e.message,3000))}
+function draw(){const s=st(),d=actDev();$('acName').textContent=d?d.name:'Máy lạnh';drawPick();
+  if(!s){$('acSub').textContent=actv==='main'?'Đang tải...':'Chưa có trạng thái';return}
+  $('tv').textContent=s.temp+'°';$('pwr').classList.toggle('on',!!s.power);
+  $('acSub').textContent=(s.power?`Đang bật · ${MV[s.mode]} · quạt ${FV[s.fan]}${s.swing?' · đảo gió':''}`:'Đang tắt')+(d?' · theo lệnh tui gửi':'');
+  for(const b of $('modes').children)b.classList.toggle('sel',b.dataset.k===s.mode);
+  for(const b of $('fans').children)b.classList.toggle('sel',b.dataset.k===s.fan);
+  $('sw').classList.toggle('sel',!!s.swing);$('sw').textContent=s.swing?'Đảo gió: bật':'Đảo gió: tắt'}
 function toggleMore(){const h=$('moreBox').hidden;$('moreBox').hidden=!h;$('moreBtn').textContent='Chế độ, quạt '+(h?'▴':'▾')}
 function sendAc(act){if(!S)return;gen++;if(act)pact=act;if(busy){again=true;return}goAc()}
 async function goAc(){const a=pact,t0=Date.now();pact='';again=false;busy=true;
   try{const d=await post('/api/ac',{mode:S.mode,temp:S.temp,fan:S.fan,swing:S.swing,act:a||null});
     busy=false;if(again){goAc();return}if(d.state){S=d.state;draw()}toast(d.msg+(prefs.ms?` (${Date.now()-t0} ms)`:''))}
   catch(e){busy=false;toast(e.message);if(again)goAc()}}
-function change(){draw();sendAc('')}
-function tt(d){if(!S)return;S.temp=Math.min(30,Math.max(16,S.temp+d));change()}
-function swg(){if(!S)return;S.swing=!S.swing;change()}
-function togglePower(){if(S)sendAc(S.power?'off':'on')}
+function pushOther(extra){const s=st();navigator.vibrate&&navigator.vibrate(12);draw();
+  acPush(actv,{mode:s.mode,temp:s.temp,fan:s.fan,swing:s.swing,...extra})}
+function change(){if(actv!=='main'){pushOther({});return}draw();sendAc('')}
+function tt(d){const s=st();if(!s)return;s.temp=Math.min(30,Math.max(16,s.temp+d));change()}
+function swg(){const s=st();if(!s)return;s.swing=!s.swing;change()}
+function togglePower(){const s=st();if(!s)return;if(actv==='main'){sendAc(s.power?'off':'on');return}
+  s.power=!s.power;pushOther({power:s.power})}
 let polling=false;
-async function poll(){if(busy||polling||document.hidden)return;const g=gen,tg=tmGen;polling=true;
+async function poll(){if(busy||polling||document.hidden)return;const g=gen,tg=tmGen,pg=pickGen;polling=true;
   try{const d=await j('/api/status');sys=d;if(tg===tmGen)setTimers(d.timers,d.timer_device);
     $('dot').className='dot '+(d.ac&&d.llm==='ready'?'ok':(d.ac?'wait':'bad'));
     if(d.room&&d.room.ok){$('t').textContent=d.room.t.toFixed(0)+'°';$('h').textContent=d.room.h.toFixed(0)+'%'}
-    if(d.ac&&!busy&&g===gen){S=d.ac;draw()}
-    if(!d.ac)$('acSub').textContent='Mất kết nối ESP32'}
+    if(d.active&&pg===pickGen&&d.active.id!==actv){actv=d.active.id;if(actv!=='main'&&!actDev())await loadRemotes();drawTimers()}
+    if(actv!=='main'&&d.active&&d.active.state&&!acBusy&&!acAgain&&pg===pickGen){const x=actDev();if(x&&x.ac)x.ac.state=d.active.state}
+    if(d.ac&&!busy&&g===gen)S=d.ac;
+    draw();
+    if(!d.ac)$('acSub').textContent=actv==='main'?'Mất kết nối ESP32':'Mất kết nối ESP32 (không gửi lệnh được)'}
   catch(e){$('dot').className='dot bad'}finally{polling=false}}
 
 // ---------- Hen gio (ESP32 tu giu gio; app chi dat / huy / dem nguoc) ----------
@@ -240,7 +260,7 @@ const leftText=t=>{const m=Math.max(1,Math.round(t-Date.now()/1000)/60),h=Math.f
 const VI={off:'Tắt',on:'Bật'};
 function tmLabel(id){const a=TM.filter(t=>t.target===id);return a.length?a.map(t=>`${VI[t.action]} lúc ${hm(t.at)}`).join(', '):'Hẹn giờ'}
 function setTimers(list,device){if(!list)return;TM=list.filter(t=>t.at>Date.now()/1000-2);tmDev=device||'';drawTimers()}
-function drawTimers(){const b=$('tmBtn');b.textContent=tmLabel('main');b.classList.toggle('set',TM.some(t=>t.target==='main'));
+function drawTimers(){const b=$('tmBtn');b.textContent=tmLabel(actv);b.classList.toggle('set',TM.some(t=>t.target===actv));
   const x=$('acxTm');if(x&&cur){x.textContent=tmLabel(cur);x.classList.toggle('set',TM.some(t=>t.target===cur))}
   if(!$('tmr').open)return;const mine=TM.filter(t=>t.target===tmFor);
   $('tmList').innerHTML=mine.map(t=>`<div class="tmitem"><div><b>${VI[t.action]} lúc ${hm(t.at)}</b><div class="mut">còn ${leftText(t.at)}</div></div><button class="btn sec" data-del="${t.id}">Hủy</button></div>`).join('');
@@ -386,7 +406,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function sayDev(d){const n=d.name;return n.length>1&&n[1]===n[1].toUpperCase()&&n[1]!==n[1].toLowerCase()?n:n.charAt(0).toLowerCase()+n.slice(1)}
 const dev=id=>R.devices.find(d=>d.id===id);
 const body=h=>{$('rmBody').innerHTML=h;$('rmBody').scrollTop=0};
-async function loadRemotes(){try{R=await j('/api/remotes')}catch(e){}drawDevs();drawSugg()}
+async function loadRemotes(){try{R=await j('/api/remotes')}catch(e){}drawDevs();drawSugg();draw()}
 function devChip(d){const s=d.ac&&d.ac.state,on=s&&s.power;return`<button data-id="${d.id}" class="${on?'on':''}">${KI[d.kind]||'🎛️'} ${esc(d.name)}${on?` · ${s.temp}°`:''}</button>`}
 function drawDevs(){$('devs').innerHTML=R.devices.map(devChip).join('')+
   `<button class="add" data-id="">${R.devices.length?'+ Remote':'+ Học remote TV, quạt, đèn...'}</button>`}
@@ -433,7 +453,7 @@ function acTap(t){const d=dev(cur);if(!d||!d.ac)return;const s=d.ac.state,ds=t.d
   acPush(d.id,{mode:s.mode,temp:s.temp,fan:s.fan,swing:s.swing,...ch})}
 async function acPush(id,body){if(acBusy){acAgain={id,body:{...(acAgain&&acAgain.id===id?acAgain.body:{}),...body}};return}
   acBusy=true;try{const r=await post(`/api/remotes/${id}/ac`,body);const d=dev(id);
-    if(d&&d.ac&&!acAgain){d.ac.state=r.state;if(cur===id)acDraw(d)}
+    if(d&&d.ac&&!acAgain){d.ac.state=r.state;if(cur===id)acDraw(d);if(actv===id)draw()}
     if(!r.sent)toast('Đang tắt nên tui chỉ lưu cài đặt',1500);else if(prefs.ms)toast(`Đã gửi (${r.ms} ms)`,1000);drawDevs()}
   catch(e){toast(e.message,3500);await loadRemotes();const d=dev(id);if(d&&cur===id)acDraw(d)}
   finally{acBusy=false;if(acAgain){const a=acAgain;acAgain=null;acPush(a.id,a.body)}}}
