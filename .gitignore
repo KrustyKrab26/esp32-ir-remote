@@ -23,6 +23,7 @@ __pycache__/
 server/tests/asr_wavs/
 server/tests/remotes_test.json
 server/tests/timers_test.json
+server/tests/settings_test.json
 docs/*.jpg
 .omc/
 .claude/
