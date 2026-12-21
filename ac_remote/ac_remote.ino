@@ -813,6 +813,19 @@ const Route kBleRoutes[] = {
 };
 
 void serviceBle() {
+  // Tu chua: lan noi hong nua chung (PC vua thuc day, 21/12) co the lam NimBLE khong quang ba lai sau khi ngat,
+  // ESP32 "tang hinh" toi khi khoi dong lai. Cu 3 s kiem tra: khong ai noi ma khong quang ba thi bat lai.
+  static uint32_t advCheckMs = 0;
+  if (millis() - advCheckMs > 3000) {
+    advCheckMs = millis();
+    NimBLEServer *sv = NimBLEDevice::getServer();
+    NimBLEAdvertising *adv = NimBLEDevice::getAdvertising();
+    if (sv->getConnectedCount() == 0 && !adv->isAdvertising()) {
+      Serial.println(F("[ble] khong quang ba: bat lai"));
+      bleUp = false;
+      adv->start();
+    }
+  }
   if (bleDrop) {                        // vua noi / vua ngat: phai xac thuc lai
     bleDrop = false; bleAuthed = false; bleNonce = "";
     esp_coex_preference_set(bleUp ? ESP_COEX_PREFER_BALANCE : ESP_COEX_PREFER_WIFI);
