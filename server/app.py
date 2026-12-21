@@ -205,6 +205,7 @@ async def set_ac(req: AcReq):
     except Esp32Error as e:
         raise HTTPException(502, str(e))
     log.info("[app] %s -> %s", req.model_dump(exclude_none=True), res.get("msg"))
+    agent.note_ac("main")
     return res
 
 
@@ -485,6 +486,7 @@ async def remotes_set_ac(dev_id: str, req: AcReqOther):
     if not res.get("ok"):
         raise HTTPException(400, res.get("error") or "Không làm được")
     ms = round((time.perf_counter() - t) * 1000)
+    agent.note_ac(d["id"])
     log.info("[remote] %r -> %s%s (%d ms)", d["name"], res["state"], "" if res.get("sent") else " (chi luu)", ms)
     return {"ok": True, "state": res["state"], "sent": bool(res.get("sent")), "note": res.get("note", ""), "ms": ms}
 

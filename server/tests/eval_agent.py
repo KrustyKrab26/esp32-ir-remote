@@ -79,7 +79,12 @@ CASES = [
     ("phòng khách lạnh quá", lambda s: not s["power"], None, (PK, lambda o: o["temp"] > 26)),
     ("điều hòa phòng khách có đang bật không", lambda s: not s["power"]),
     ("tắt điều hòa phòng khách", lambda s: not s["power"], None, (PK, lambda o: not o["power"])),
+    # 21/12: "điều hòa" chung chung ngay sau khi dung dieu hoa phong khach -> dieu hoa phong khach
+    ("bật điều hòa phòng khách", lambda s: not s["power"], None, (PK, lambda o: o["power"])),
+    ("tắt điều hòa cho tao", lambda s: not s["power"], None, (PK, lambda o: not o["power"])),
+    ("đặt điều hòa cho tao", lambda s: not s["power"]),          # ASR nghe nham "tắt": hoi lai, khong lam gi
     ("bật máy lạnh", lambda s: s["power"]),
+    ("bật máy lạnh", lambda s: s["power"]),                     # dang bat san: nhac cach tat
     # Hen gio: khong duoc bat/tat ngay. {may: [(hanh dong, so phut nua)]} la TAT CA hen gio con lai sau cau do
     ("ba mươi phút nữa tắt máy lạnh", lambda s: s["power"], None, None, {MC: [("off", 30)]}),
     ("còn bao lâu nữa tắt", lambda s: s["power"], None, None, {MC: [("off", 30)]}),

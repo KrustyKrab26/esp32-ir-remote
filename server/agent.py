@@ -248,6 +248,10 @@ def op() -> str:
 LEAVING = re.compile(r"\bngủ\b|\b(?:đi|ra)\s+(?:ra\s+)?(?:ngoài|làm|học|chơi|chợ)\b")
 PRESS_Q = re.compile(r"(?<!được )\b(?:không|chưa|hả|hở|sao|gì|bao nhiêu|là gì)\s*\??\s*$")
 # Cau co nhac may lanh: lenh cho TV/quat di kem khong duoc xoa lenh may lanh.
+AC_GENERIC = re.compile(r"(?<!\w)điều h(?:òa|oà)(?!\w)")   # "máy lạnh" la ten may chinh
+MAIN_NAMED = re.compile(r"sanyo|máy lạnh chính|máy lạnh (?:ở )?nhà")
+# ASR hay nghe "tắt điều hòa" thanh "đặt điều hòa" / "đạt điều hòa": khong co so (nhiet do, gio) thi hoi lai.
+VERB_UNSURE = re.compile(r"^(?:\w+\s+)?(?:đặt|đạt|đắt|đất|tặt)\s+(?:cái\s+)?(?:máy lạnh|điều h(?:òa|oà))")
 AC_WORDS = re.compile(r"máy lạnh|điều h(?:òa|oà)|đảo gió|\bđộ\b|nóng|lạnh")
 PRESS_SAY = {"vol_up": "tăng âm lượng", "vol_down": "giảm âm lượng", "mute": "tắt tiếng",
              "ch_up": "chuyển kênh tiếp trên", "ch_down": "chuyển về kênh trước trên",
@@ -344,7 +348,9 @@ class Agent:
             dev = self.ac_device(dev_ref)
             if not dev:
                 return {"ok": False, "error": "tui chưa nhận diện được điều hòa này"}
+            self.note_ac(dev["id"])
             return await self.set_other_ac(dev, args)
+        self.note_ac("main")
         cur = await self.esp.state()
         power = args.get("power")
         mode = str(args["mode"]).lower() if args.get("mode") else None
@@ -377,6 +383,18 @@ class Agent:
         if clamped:
             out["note"] += " (máy chỉ chỉnh được 16-30°C)"
         return out
+
+    LAST_AC_S = 3 * 3600
+
+    def note_ac(self, ref: str | None):
+        """Ghi lai dieu hoa vua dieu khien (app hoac chat). "tắt điều hòa" chung chung -> cai nay."""
+        self.last_ac = (ref or "main", time.monotonic())
+
+    def _recent_ac(self, acs: list[dict]) -> dict | None:
+        ref, at = getattr(self, "last_ac", ("main", 0.0))
+        if ref == "main" or time.monotonic() - at > self.LAST_AC_S:
+            return None
+        return next((d for d in acs if d["id"] == ref), None)
 
     def ac_device(self, ref) -> dict | None:
         acs = [d for d in self.devices() if d.get("ac")]
@@ -619,7 +637,14 @@ class Agent:
         all_devices = self.devices()
         devices = [d for d in all_devices if not d.get("ac")]        # thiet bi bam nut da hoc
         # "tắt điều hòa phòng ngủ" -> LLM va luat may lanh thay "tắt máy lạnh", lenh gui sang dieu hoa do
-        ac_dev, text_ac = self._ac_target(text, [d for d in all_devices if d.get("ac")])
+        acs = [d for d in all_devices if d.get("ac")]
+        ac_dev, text_ac = self._ac_target(text, acs)
+        if not ac_dev and force_dev is None and AC_GENERIC.search(text) and not MAIN_NAMED.search(text):
+            ac_dev = self._recent_ac(acs)          # "tắt điều hòa" ngay sau khi vua dung dieu hoa phong hoc
+        if force_dev is None and VERB_UNSURE.search(text) and not re.search(r"\d", text):
+            nm = say_device(ac_dev) if ac_dev else "máy lạnh"
+            return {"reply": f"Tui nghe chưa rõ, bạn muốn bật hay tắt {nm}?", "actions": [],
+                    "timings": {"total_ms": round((time.perf_counter() - t0) * 1000)}}
         if force_dev is not None:                  # phan "lam ngay" cua cau hen gio: da biet may nao
             ac_dev, text_ac = force_dev or None, text
         elif self.timers:
@@ -852,6 +877,8 @@ class Agent:
                 same.append(f"quạt {FAN_VI.get(s['fan'], s['fan'])}")
             if asked.get("swing") is not None:
                 same.append("đảo gió" if s.get("swing") else "không đảo gió")
+            if same == ["bật"]:                    # hay gap: ASR nghe "tắt" thanh "bật"
+                return f"{Nm} đang bật sẵn rồi nha. Muốn tắt thì bạn nói “tắt {nm}” nha." + extra
             if same:
                 return f"{Nm} đang {', '.join(same)} sẵn rồi nha." + extra
             return f"{Nm} vẫn đang {desc} nha." + extra
