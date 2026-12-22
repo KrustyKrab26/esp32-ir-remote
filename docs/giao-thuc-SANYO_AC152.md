@@ -1,7 +1,7 @@
 # Giao thức máy lạnh SANYO_AC152 (máy lạnh Sanyo/Aqua nhà mình)
 
 Giải mã ngày 01/12/2026 từ remote thật, kiểm chứng khớp 13/13 mã bắt được.
-Firmware dùng: `ac_remote/ac_remote.ino`.
+Firmware dùng: `firmware/ac_remote/ac_remote.ino`.
 
 ## Khung tín hiệu
 

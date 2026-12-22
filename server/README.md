@@ -20,7 +20,7 @@ Mỗi câu đi qua 2 bước:
    không khớp số liệu thật thì bị thay bằng câu mẫu.
 
 Câu trả lời được đọc bằng VieNeu-TTS và phát dần về điện thoại (PCM 24 kHz, tiếng đầu sau khoảng 0,3–0,5 s).
-Đổi giọng hoặc tắt đọc ở nút bánh răng trong app; giọng mặc định đặt ở `tts_voice` trong `config.json`.
+Đổi giọng hoặc tắt đọc trong phần Cài đặt của app; giọng mặc định đặt ở `tts_voice` trong `config.json`.
 
 ## Chạy
 
@@ -28,16 +28,16 @@ Câu trả lời được đọc bằng VieNeu-TTS và phát dần về điện 
 .\start.ps1
 ```
 
-Mở `http://127.0.0.1:8765` trên PC. Lần đầu mất khoảng 10 giây để nạp LLM lên GPU (chấm "AI" chuyển sang xanh).
+Mở `http://127.0.0.1:8765` trên PC. Lần đầu mất khoảng 10 giây để nạp LLM lên GPU (dòng dưới chữ "Nhà mình" hết báo "Trợ lý đang khởi động").
 
 - Nút bấm điều khiển máy lạnh không cần LLM: server gửi thẳng lệnh sang ESP32.
 - Nút micro: chạm, nói, ngừng nói khoảng 1 giây là tự gửi (chạm lần nữa để gửi ngay, tối đa 12 giây).
-  Hoặc gõ vào ô chat, hoặc chạm các gợi ý nhanh phía trên.
+  Hoặc gõ vào ô chat, hoặc chạm các gợi ý ngay trên ô chat.
 - Server chỉ nghe ở `127.0.0.1`, máy khác không vào thẳng được. Ra ngoài nhà thì đi qua Tailscale.
 
 ## Bước 1: cho ESP32 vào WiFi nhà (làm 1 lần)
 
-1. Điện thoại kết nối WiFi `IR-Remote` (mật khẩu bạn đặt trong `ac_remote/secrets.h`).
+1. Điện thoại kết nối WiFi `IR-Remote` (mật khẩu bạn đặt trong `firmware/ac_remote/secrets.h`).
 2. Mở `http://192.168.4.1/wifi`, bấm **Quét WiFi xung quanh**, chọn WiFi nhà (loại 2.4 GHz), nhập mật khẩu, bấm **Lưu và kết nối**.
 3. Trang sẽ hiện địa chỉ IP trong mạng nhà. Từ giờ PC gọi ESP32 qua `http://ir-remote.local`.
 
@@ -91,9 +91,15 @@ Sạc dự phòng: nhiều cục tự ngắt khi dòng quá nhỏ. Nếu ESP32 t
 
 Biên dịch/nạp: FQBN `esp32:esp32:esp32:UploadSpeed=115200,PartitionScheme=min_spiffs`, thư viện NimBLE-Arduino 2.3.9.
 
+## Nhật ký và kiểm tra
+
+- `logs/server.log` (tự xoay, giữ 4 file 1 MB). Server chạy thử với `--esp32=` hoặc `--port=` ghi riêng vào `logs/server-test.log`.
+- Kiểm tra nhanh, không cần mạch: `tests\test_link_errors.py` (Bluetooth lỗi giữa chừng, phát lặp khung), `tests\test_timers.py`,
+  `tests\test_timer_text.py`. `tests\eval_agent.py` chấm trợ lý trên server chạy thử.
+
 ## Hẹn giờ bật/tắt điều hòa
 
-- App: nút **Hẹn giờ** trên thẻ máy lạnh và trong bảng của từng điều hòa khác.
+- App: chọn điều hòa ở đầu thẻ rồi bấm nút **Hẹn giờ**.
 - Trợ lý: "30 phút nữa tắt máy lạnh", "11 giờ rưỡi đêm tắt điều hòa phòng ngủ", "bật máy lạnh 26 độ 2 tiếng rồi tắt",
   "6 giờ sáng bật, 8 giờ tắt", "còn bao lâu nữa tắt", "hủy hẹn giờ". Câu hẹn giờ xử lý bằng luật (`timer_text.py`), không qua LLM.
 - Mỗi máy giữ 1 hẹn tắt và 1 hẹn bật, trong vòng 24 tiếng; hẹn mới thay hẹn cũ. Chạy 1 lần, không lặp hằng ngày.
@@ -101,15 +107,16 @@ Biên dịch/nạp: FQBN `esp32:esp32:esp32:UploadSpeed=115200,PartitionScheme=m
   cũng tắt thì hẹn giờ không chạy. Bản sao ở `data/timers.json`. Trễ quá 10 phút thì bỏ.
 - Thử: `tests\test_timer_text.py` (45 câu), `tests\test_timers.py` (đồng bộ, mất điện, Bluetooth giả lập).
 
-## Học remote TV, quạt, đèn... (mục Remote trong app)
+## Học remote TV, quạt, đèn... (mục Thiết bị khác trong app)
 
-1. Bấm **+ Học remote** dưới thẻ máy lạnh, chọn loại và đặt tên (trợ lý hiểu theo tên này: "tắt tivi",
+1. Bấm **Thêm** ở mục Thiết bị khác, chọn loại và đặt tên (trợ lý hiểu theo tên này: "tắt tivi",
    "tăng âm lượng tivi 3 lần", "chuyển tivi sang kênh 7", "bật quạt đứng").
 2. Chọn nút cần học (hoặc tự đặt tên), chĩa remote thật vào mắt thu của mạch ESP32 (5–30 cm), bấm 1 lần.
 3. Bấm thử. Nút đã học hiện thành bàn phím ảo, bấm trên điện thoại là ESP32 phát.
 
 ESP32 giải mã được giao thức (NEC, Samsung, Sony, LG, Daikin...) thì phát lại đúng chuẩn; không thì phát lại
-dãy xung đo được (đã lọc rung do WiFi). Remote điều hòa gửi cả trạng thái mỗi lần bấm, nên mỗi nút học được là
+dãy xung đo được (đã lọc rung do WiFi). Remote họ Kaseikyo/Panasonic (nhiều máy chiếu) được phát 3 khung liền nhau
+như khi bấm remote thật, vì 1 khung lẻ thì máy hay bỏ qua. Remote điều hòa gửi cả trạng thái mỗi lần bấm, nên mỗi nút học được là
 một trạng thái cố định (đặt tên kiểu "Lạnh 26 độ"). Đèn LED phát IR phải nhìn thấy thiết bị đó.
 Tivi không báo lại trạng thái (IR một chiều), nên "tắt tivi" chỉ là bấm nút nguồn.
 
@@ -117,7 +124,7 @@ Tivi không báo lại trạng thái (IR một chiều), nên "tắt tivi" chỉ
 
 Chọn loại **Điều hòa khác**, đặt tên riêng (vd. "Điều hòa phòng ngủ"), rồi bấm **1 nút bất kỳ** trên remote.
 Nếu là 1 trong ~63 giao thức mà thư viện IRremoteESP8266 tạo được lệnh (Daikin, Panasonic, LG, Samsung, Toshiba,
-Mitsubishi, Gree, Midea/Coolix, Sharp, Hitachi, Fujitsu, Carrier, Haier, TCL...), app hiện bảng điều khiển đầy đủ
+Mitsubishi, Gree, Midea/Coolix, Sharp, Hitachi, Fujitsu, Carrier, Haier, TCL...), app thêm máy đó vào thẻ điều hòa, điều khiển đầy đủ
 (bật tắt, 16–30°C, chế độ, quạt, đảo gió) và trợ lý hiểu "tắt điều hòa phòng ngủ", "điều hòa phòng ngủ 25 độ",
 "phòng ngủ lạnh quá". Giao thức khác (vd. SANYO_AC152 của máy chính) thì quay về học từng nút.
 
