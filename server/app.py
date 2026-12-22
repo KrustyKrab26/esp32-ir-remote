@@ -13,6 +13,7 @@ Chi nghe 127.0.0.1; ra ngoai nha thi di qua Tailscale (tailscale serve) de co HT
 import asyncio
 import json
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 import sys
 import time
@@ -41,9 +42,12 @@ if not (HERE / "config.json").exists():
     sys.exit("Chua co config.json: chep config.example.json thanh config.json roi sua lai (xem README)")
 CFG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
 (HERE / "logs").mkdir(exist_ok=True)
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S",
+# Ban thu ghi file rieng: 2 server cung mo 1 file thi Windows khong cho xoay file
+LOG_NAME = "server-test.log" if any(a.startswith(("--esp32=", "--port=")) for a in sys.argv[1:]) else "server.log"
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%d/%m %H:%M:%S",
                     handlers=[logging.StreamHandler(),
-                              logging.FileHandler(HERE / "logs" / "server.log", encoding="utf-8")])
+                              RotatingFileHandler(HERE / "logs" / LOG_NAME, maxBytes=1_000_000, backupCount=3,
+                                                  encoding="utf-8")])
 log = logging.getLogger("home")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
@@ -68,9 +72,17 @@ tts = TtsService(CFG.get("tts_python", ""), str(HERE / "tts_service.py"), CFG.ge
 asr: Asr | None = None
 
 
+def on_loop_error(loop: asyncio.AbstractEventLoop, ctx: dict):
+    """Dien thoai ngat ket noi dot ngot: asyncio tren Windows in ca traceback du khong co gi hong. Loi khac van ghi."""
+    if isinstance(ctx.get("exception"), ConnectionResetError) and "_call_connection_lost" in str(ctx.get("handle")):
+        return
+    loop.default_exception_handler(ctx)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global asr
+    asyncio.get_running_loop().set_exception_handler(on_loop_error)
     t = time.perf_counter()
     asr = await asyncio.to_thread(Asr, str(HERE / CFG["asr_dir"]), CFG.get("asr_threads", 8),
                                   CFG.get("asr_device", "cpu"))
@@ -120,7 +132,18 @@ async def start_llm():
 
 
 app = FastAPI(lifespan=lifespan)
-app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+
+
+class FreshStatic(StaticFiles):
+    """Trinh duyet phai hoi lai moi lan (ETag -> 304), de sua giao dien xong la dien thoai thay ngay."""
+
+    def file_response(self, *args, **kwargs):
+        r = super().file_response(*args, **kwargs)
+        r.headers["Cache-Control"] = "no-cache"
+        return r
+
+
+app.mount("/static", FreshStatic(directory=HERE / "static"), name="static")
 
 
 @app.get("/")

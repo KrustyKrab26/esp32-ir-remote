@@ -21,12 +21,16 @@ if P.exists():
 s = RemoteStore(P)
 tv = s.add_device("Tivi", "tv")
 for i, (key, name) in enumerate(PRESETS["tv"]):
-    if key in ("power", "vol_up", "vol_down", "mute", "ch_up", "ch_down", "ok", "back", "home") or key.startswith("d"):
+    if key in ("power", "vol_up", "vol_down", "mute", "ch_up", "ch_down", "ok", "up", "down", "left", "right", "back", "home") or key.startswith("d"):
         s.set_button(tv["id"], name, key, nec(f"20DF{i:04X}"))
 s.set_button(tv["id"], "Netflix", None, nec("20DFAAAA"))
 fan = s.add_device("Quạt đứng", "fan")
 for i, (key, name) in enumerate(PRESETS["fan"][:3]):
     s.set_button(fan["id"], name, key, nec(f"FF00{i:04X}"))
+# Ma ho Kaseikyo bia ra: server phai phat 3 khung lien nhau (esp32.held_frames)
+mc = s.add_device("Máy chiếu", "other")
+s.set_button(mc["id"], "Nguồn", "power", {"proto": "UNKNOWN", "bits": 56, "khz": 38,
+                                          "raw": [3530, 1728] + [464, 413, 464, 1277] * 28 + [464]})
 ac2 = s.add_device("Điều hòa phòng ngủ", "ac")
 s.set_button(ac2["id"], "Bật", "on", {"proto": "DAIKIN", "bits": 280, "state": "11DA27", "raw": [1], "khz": 38})
 s.set_button(ac2["id"], "Tắt", "off", {"proto": "DAIKIN", "bits": 280, "state": "11DA28", "raw": [1], "khz": 38})

@@ -60,6 +60,8 @@ CASES = [
     ("to lên chút", lambda s: not s["power"], ("Tivi", ["Tăng âm lượng"], 1)),
     ("chuyển tivi sang kênh bảy", lambda s: not s["power"], ("Tivi", ["7"], 1)),
     ("mở netflix trên tivi", lambda s: not s["power"], ("Tivi", ["Netflix"], 1)),
+    ("Bật máy chiếu đi bạn", lambda s: not s["power"], ("Máy chiếu", ["Nguồn"], 1)),
+    ("Tắt máy chiếu", lambda s: not s["power"], ("Máy chiếu", ["Nguồn"], 1)),
     ("bật quạt đứng", lambda s: not s["power"], ("Quạt đứng", ["Nguồn"], 1)),
     ("cho quạt to lên", lambda s: s["fan"] == "high"),
     ("bật máy lạnh", lambda s: s["power"]),

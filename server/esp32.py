@@ -35,6 +35,18 @@ class Esp32Rejected(Esp32Error):
 ATTEMPTS = (httpx.Timeout(0.9, connect=0.6), httpx.Timeout(1.6, connect=1.0), httpx.Timeout(4.0, connect=3.0))
 
 
+def held_frames(raw: list[int], frames: int = 3, period_us: int = 130_000) -> list[int]:
+    """Ho Kaseikyo (Panasonic, JVC, Denon... khung dau ~3,5/1,7 ms): remote that lap ca khung moi 130 ms khi giu nut,
+    mot cu bam binh thuong la 2-4 khung. May chieu Panasonic hay bo qua khung le, nen phat 3 khung lien nhau.
+    Ho khac giu nguyen: NEC lap ca khung thi TV hieu la bam nhieu lan."""
+    if not (len(raw) % 2 and len(raw) > 60 and 3000 <= raw[0] <= 4000 and 1400 <= raw[1] <= 2000):
+        return raw
+    gap = period_us - sum(raw)
+    if not 20_000 <= gap <= 65_000 or len(raw) * frames + frames > 1024:       # ESP32: uint16, toi da 1024 xung
+        return raw
+    return (raw + [gap]) * (frames - 1) + raw
+
+
 class Esp32:
     def __init__(self, base_url: str, ble: BleLink | None = None):
         self.ble = ble                  # None: chi dung WiFi
@@ -214,7 +226,8 @@ class Esp32:
                 log.info("ESP32 khong phat duoc %s, phat day xung tho", code["proto"])
         if not code.get("raw"):
             raise Esp32Error("Nút này chưa có mã")
-        data = {"raw": ",".join(str(int(x)) for x in code["raw"]), "khz": code.get("khz", 38), **extra}
+        raw = held_frames([int(x) for x in code["raw"]])
+        data = {"raw": ",".join(map(str, raw)), "khz": code.get("khz", 38), **extra}
         return await self._get("/send", data=data, idempotent=False, read=read)
 
     async def send_raw(self, parts: list[list[int]], khz: int = 38) -> dict:

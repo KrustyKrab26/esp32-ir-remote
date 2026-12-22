@@ -154,6 +154,8 @@ class BleLink:
                 raise BleError(str(e) or type(e).__name__, sent=sent)
             finally:
                 self._wait.pop(rid, None)
+                if fut.done() and not fut.cancelled():
+                    fut.exception()                      # dut ket noi luc dang ghi: danh dau da doc, khoi rac log
 
     async def request(self, path: str, args: dict | None = None, timeout: float = 3.0) -> tuple[int, dict]:
         if not self.connected:
