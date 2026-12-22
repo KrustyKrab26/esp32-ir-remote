@@ -3,7 +3,7 @@
   "short_name": "Nhà mình",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f2f4f7",
-  "theme_color": "#185FA5",
+  "background_color":"#101615",
+  "theme_color":"#14201f",
   "icons": [{ "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
